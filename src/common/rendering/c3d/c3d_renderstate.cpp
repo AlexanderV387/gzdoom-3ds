@@ -218,6 +218,7 @@ void C3DRenderState::Clear(int targets)
 {
 	Get()->ScreenBegin();
 	if (Get()->IsFrameBlocked()) return;
+	Get()->ClearIfPending();
 	C3D_ClearBits bits = (C3D_ClearBits)0;
 	if (targets & CT_Color) bits = (C3D_ClearBits)(bits | C3D_CLEAR_COLOR);
 	if (targets & (CT_Depth | CT_Stencil)) bits = (C3D_ClearBits)(bits | C3D_CLEAR_DEPTH);
@@ -712,6 +713,7 @@ bool C3DRenderState::Apply(int dt)
 {
 	Get()->ScreenBegin();
 	if (Get()->IsFrameBlocked()) return false;
+	Get()->ClearIfPending();
 
 	if (mMaterial.mChanged) ApplyMaterial();
 	ApplyBlendMode();

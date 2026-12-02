@@ -280,7 +280,7 @@ void C3DFrameBuffer::ScreenBegin()
 		return;
 	}
 	RunDeferredFrees();
-	C3D_RenderTargetClear(mTop, C3D_CLEAR_ALL, 0x000000ff, 0);
+	mClearPending = true;	// cleared by the first draw (ClearIfPending)
 	C3D_FrameDrawOn(mTop);
 	mFrameStarted = true;
 
@@ -291,6 +291,13 @@ void C3DFrameBuffer::ScreenBegin()
 		N3DS_Log(buf);
 		N3DS_LogFlush();
 	}
+}
+
+void C3DFrameBuffer::ClearIfPending()
+{
+	if (!mClearPending || !mFrameStarted) return;
+	mClearPending = false;
+	C3D_RenderTargetClear(mTop, C3D_CLEAR_ALL, 0x000000ff, 0);
 }
 
 void C3DFrameBuffer::BeginFrame()
@@ -336,6 +343,10 @@ FTexture *C3DFrameBuffer::WipeStartScreen()
 
 FTexture *C3DFrameBuffer::WipeEndScreen()
 {
+	// Test 88: the new screen with its 2D (status bar, HUD) drawn, as the GL backend's
+	// Flush() does; without it the status bar appeared only after the melt.
+	Draw2D();
+	twod->Clear();
 	auto tex = new FWrapperTexture(400, 240, 1);
 	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, 512, 0, false, "WipeEndScreen") == 0)
 	{
@@ -553,7 +564,7 @@ void C3DFrameBuffer::Update()
 		}
 		return;
 	}
-	if (Diag::Triangle) DrawTestTriangle();
+	if (Diag::Triangle) { ClearIfPending(); DrawTestTriangle(); }
 	else
 	{
 		Draw2D();	// everything 2D still pending (menus, HUD, console, title)

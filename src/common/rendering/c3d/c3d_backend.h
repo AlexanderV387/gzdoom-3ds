@@ -228,6 +228,11 @@ public:
 	void ScreenBegin();	// starts the citro3d frame if needed
 	C3D_RenderTarget *Target() { return mTop; }
 	bool IsFrameBlocked() const { return mFrameBlocked; }	// no citro3d frame this time
+	// Test 88: the frame is cleared at its first draw, not when it starts. A frame that only
+	// sets state (a level load, texture uploads) keeps the last image, so the melt's start
+	// screen is the one the player saw, not a black frame.
+	void ClearIfPending();
+	bool mClearPending = false;
 
 private:
 	C3D_RenderTarget *mTop = nullptr;
