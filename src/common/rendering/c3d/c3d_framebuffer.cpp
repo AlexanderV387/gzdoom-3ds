@@ -38,6 +38,9 @@
 
 EXTERN_CVAR(Bool, vid_vsync)
 CVAR(Int, c3d_wipeorient, 0, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
+// Test 86: with c3d_wipeorient 9 the wipe shows the start screen with each orientation in turn
+// (wipe.cpp); this holds the one the current draw uses (-1: none).
+int g_wipeDiagOrient3DS = -1;
 
 // Split the frame's command list after the main 3D view, so the GPU starts drawing the
 // scene while the CPU builds the HUD and the next tic. Without it the GPU only gets the

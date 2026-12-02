@@ -32,6 +32,35 @@
 #include "s_soundinternal.h"
 #include "i_time.h"
 
+#ifdef __3DS__
+#include "v_font.h"
+#include "c_cvars.h"
+// Test 86: with c3d_wipeorient 9 the melt shows the captured start screen whole, with each
+// texture orientation of the c3d backend in turn (2.5 s each, number in the corner), so one
+// video tells which orientation is right. 8 = the whole capture texture untransformed.
+EXTERN_CVAR(Int, c3d_wipeorient)
+extern int g_wipeDiagOrient3DS;
+static bool WipeOrientDiag3DS(FGameTexture *startScreen)
+{
+	static uint64_t start = 0;
+	const uint64_t now = I_msTime();
+	if (start == 0) start = now;
+	const int step = int((now - start) / 2500);
+	if (step > 8)
+	{
+		start = 0;
+		g_wipeDiagOrient3DS = -1;
+		return false;	// finished
+	}
+	g_wipeDiagOrient3DS = step;
+	DrawTexture(twod, startScreen, 0, 0, DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false, TAG_DONE);
+	FString label;
+	label.Format("MODE %d", step);
+	DrawText(twod, SmallFont, CR_RED, 12, 12, label.GetChars(), TAG_DONE);
+	return true;
+}
+#endif
+
 EXTERN_CVAR(Bool, cl_capfps)
 
 class FBurnTexture : public FTexture
@@ -310,6 +339,9 @@ Wiper_Melt::Wiper_Melt()
 
 bool Wiper_Melt::Run(int ticks)
 {
+#ifdef __3DS__
+	if (c3d_wipeorient == 9) return !WipeOrientDiag3DS(startScreen);
+#endif
 	bool done = false;
 	DrawTexture(twod, endScreen, 0, 0, DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false,  TAG_DONE);
 
@@ -372,6 +404,9 @@ bool Wiper_Melt::Run(int ticks)
 
 bool Wiper_Melt::RunInterpolated(double ticks)
 {
+#ifdef __3DS__
+	if (c3d_wipeorient == 9) return !WipeOrientDiag3DS(startScreen);
+#endif
 	bool done = false;
 	DrawTexture(twod, endScreen, 0, 0, DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false, TAG_DONE);
 

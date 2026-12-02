@@ -17,6 +17,7 @@
 #include "printf.h"
 #include "platform_3ds.h"
 #include "i_time.h"
+extern int g_wipeDiagOrient3DS;
 
 #ifdef __3DS__
 EXTERN_CVAR(Float, c3d_depthbias)
@@ -495,8 +496,13 @@ void C3DRenderState::ApplyMatrices()
 			float sy = 400.f / 512.f;
 
 			int orient = c3d_wipeorient;
+			if (orient == 9) orient = g_wipeDiagOrient3DS;
 			switch (orient)
 			{
+			case 8: // test 86: the whole 256x512 texture, untransformed
+				t[0] = FVec4_New(1, 0, 0, 0);
+				t[1] = FVec4_New(0, 1, 0, 0);
+				break;
 			case 0: // No rotation
 				t[0] = FVec4_New(sx, 0, 0, 0);
 				t[1] = FVec4_New(0, sy, 0, 0);

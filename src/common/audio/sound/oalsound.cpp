@@ -49,14 +49,19 @@ FModule OpenALModule{"OpenAL"};
 #define DEFAULT_DRIVER ""
 #endif
 
-CUSTOM_CVAR(Int, snd_channels, 128, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// number of channels available
+#ifdef __3DS__
+#define SND3DS(n3ds, other) (n3ds)	// 3DS: fewer voices, no EFX, no underwater reverb (the mixer starved, test 51)
+#else
+#define SND3DS(n3ds, other) (other)
+#endif
+CUSTOM_CVAR(Int, snd_channels, SND3DS(32, 128), CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// number of channels available
 {
 	if (self < 8) self = 8;
 }
 CVARD(String, snd_aldriver, DEFAULT_DRIVER, CVAR_ARCHIVE|CVAR_GLOBALCONFIG, "See alsoftrc.sample for details")
-CVAR(Bool, snd_waterreverb, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, snd_waterreverb, SND3DS(false, true), CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR (String, snd_aldevice, "Default", CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
-CVAR (Bool, snd_efx, true, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
+CVAR (Bool, snd_efx, SND3DS(false, true), CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
 CVAR (String, snd_alresampler, "Default", CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
 CVAR (Int, snd_musicmode, 0, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
 CUSTOM_CVAR (Float, snd_superstereowidth, 0.45f, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)

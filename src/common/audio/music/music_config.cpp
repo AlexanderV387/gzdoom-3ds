@@ -54,17 +54,22 @@ EXTERN_CVAR(Bool, mus_usereplaygain)
 	if (ret) S_MIDIDeviceChanged(-1);
 
 #ifndef ZMUSIC_LITE
-CUSTOM_CVAR(Int, adl_chips_count, 6, CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
+#ifdef __3DS__
+#define ADL3DS(n3ds, other) (n3ds)	// 3DS defaults measured on the console (tests 50-51)
+#else
+#define ADL3DS(n3ds, other) (other)
+#endif
+CUSTOM_CVAR(Int, adl_chips_count, ADL3DS(2, 6), CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
 {
 	FORWARD_CVAR(adl_chips_count);
 }
 
-CUSTOM_CVAR(Int, adl_emulator_id, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
+CUSTOM_CVAR(Int, adl_emulator_id, ADL3DS(2, 0), CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
 {
 	FORWARD_CVAR(adl_emulator_id);
 }
 
-CUSTOM_CVAR(Bool, adl_run_at_pcm_rate, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
+CUSTOM_CVAR(Bool, adl_run_at_pcm_rate, ADL3DS(true, false), CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_VIRTUAL)
 {
 	FORWARD_BOOL_CVAR(adl_run_at_pcm_rate);
 }

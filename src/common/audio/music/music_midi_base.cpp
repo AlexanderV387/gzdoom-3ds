@@ -31,7 +31,11 @@
 #include "c_cvars.h"
 #include "printf.h"
 
+#ifdef __3DS__
+#define DEF_MIDIDEV -7	// libADLMIDI (OPL3, DOSBox emulator): the synth that keeps up on the 3DS
+#else
 #define DEF_MIDIDEV -5
+#endif
 
 EXTERN_CVAR(Int, snd_mididevice)
 

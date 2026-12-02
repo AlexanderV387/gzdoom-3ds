@@ -40,7 +40,11 @@
 #include <immintrin.h>
 #endif // ARCH_IA32
 
+#ifdef __3DS__
+CVAR(Bool, gl_multithread, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// the worker shares core 0 with the game (test 83)
+#else
 CVAR(Bool, gl_multithread, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+#endif
 
 EXTERN_CVAR(Float, r_actorspriteshadowdist)
 EXTERN_CVAR(Bool, r_radarclipper)
