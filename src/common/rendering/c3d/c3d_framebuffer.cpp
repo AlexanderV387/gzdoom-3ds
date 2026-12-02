@@ -37,7 +37,7 @@
 #endif
 
 EXTERN_CVAR(Bool, vid_vsync)
-CVAR(Int, c3d_wipeorient, 0, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)
+CVAR(Int, c3d_wipeorient, 5, CVAR_ARCHIVE|CVAR_GLOBALCONFIG)	// 5 = correct (test 86); 9 = cycle all (diagnostic)
 // Test 86: with c3d_wipeorient 9 the wipe shows the start screen with each orientation in turn
 // (wipe.cpp); this holds the one the current draw uses (-1: none).
 int g_wipeDiagOrient3DS = -1;
@@ -322,13 +322,13 @@ FTexture *C3DFrameBuffer::WipeStartScreen()
 	hwtex->SetIsScreenCopy(true);
 
 	int orient = c3d_wipeorient;
-	Printf("[WIPE] Orientation: %d\n", orient);
+	Printf(PRINT_LOG, "[WIPE] Orientation: %d\n", orient);
 
 	C3D_Tex *dst_tex = hwtex->GetTex();
 	if (dst_tex && mTop->frameBuf.colorBuf)
 	{
 		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * 50, 8);
-		Printf("[WIPE] StartScreen copy done\n");
+		Printf(PRINT_LOG, "[WIPE] StartScreen copy done\n");
 	}
 
 	return tex;
@@ -347,13 +347,13 @@ FTexture *C3DFrameBuffer::WipeEndScreen()
 	hwtex->SetIsScreenCopy(true);
 
 	int orient = c3d_wipeorient;
-	Printf("[WIPE] Orientation: %d\n", orient);
+	Printf(PRINT_LOG, "[WIPE] Orientation: %d\n", orient);
 
 	C3D_Tex *dst_tex = hwtex->GetTex();
 	if (dst_tex && mTop->frameBuf.colorBuf)
 	{
 		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * 50, 8);
-		Printf("[WIPE] EndScreen copy done\n");
+		Printf(PRINT_LOG, "[WIPE] EndScreen copy done\n");
 	}
 
 	return tex;

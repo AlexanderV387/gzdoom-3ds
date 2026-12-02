@@ -1597,7 +1597,7 @@ void D_Display ()
 	{
 			FTexture* endtex = screen->WipeEndScreen();
 #ifdef __3DS__
-			Printf("[WIPE] type=%d, start=%s, end=%s\n", wipe_type, wipestart ? "texture" : "nullptr", endtex ? "texture" : "nullptr");
+			Printf(PRINT_LOG, "[WIPE] type=%d, start=%s, end=%s\n", wipe_type, wipestart ? "texture" : "nullptr", endtex ? "texture" : "nullptr");
 #endif
 			PerformWipe(wipestart, endtex, wipe_type, false, DrawOverlays);
 #ifdef __3DS__

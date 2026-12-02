@@ -474,7 +474,7 @@ void C3DRenderState::ApplyMatrices()
 				diagStartTime = now;
 				int lw = mBoundTexture->GetWidth();
 				int lh = mBoundTexture->GetHeight();
-				Printf("[WIPE] diag %dx%d, UV adjustment: no\n", lw, lh);
+				Printf(PRINT_LOG, "[WIPE] diag %dx%d, UV adjustment: no\n", lw, lh);
 			}
 
 			double elapsed = (double)(now - diagStartTime) / CLOCKS_PER_SEC;
@@ -523,9 +523,9 @@ void C3DRenderState::ApplyMatrices()
 				t[0] = FVec4_New(0, sx, 0, 0);
 				t[1] = FVec4_New(sy, 0, 0, 0);
 				break;
-			case 5:
-				t[0] = FVec4_New(0, -sx, 0, sx);
-				t[1] = FVec4_New(-sy, 0, 0, sy);
+			case 5:	// test 86: the right one. The copy sits in t = [1 - sy, 1] of the 256x512 texture
+				t[0] = FVec4_New(0, -sx, 0, sx);	// s = sx * (1 - v): the screen's top is the frame buffer's x = 240
+				t[1] = FVec4_New(-sy, 0, 0, 1);	// t = 1 - sy * u: the screen's left is the texture's top
 				break;
 			case 6:
 				t[0] = FVec4_New(-sx, 0, 0, sx);
@@ -750,7 +750,7 @@ bool C3DRenderState::Apply(int dt)
 	{
 		C3D_DepthMap(true, -1.0f, mBias.mUnits * c3d_depthbias);
 		static bool logged = false;
-		if (!logged) { Printf("c3d_depthbias used: %f\n", *c3d_depthbias); logged = true; }
+		if (!logged) { Printf(PRINT_LOG, "c3d_depthbias used: %f\n", *c3d_depthbias); logged = true; }
 		mBias.mChanged = false;
 	}
 #endif
