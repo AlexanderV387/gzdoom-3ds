@@ -110,13 +110,32 @@ void RunDeferredFrees()
 	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
 	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
 
-C3DFrameBuffer::C3DFrameBuffer() : DFrameBuffer(400, 240)
+// Test 92: OPTIONS -> 3DS -> 800px mode (needs a restart). The top screen in its wide mode,
+// 800x240 with pixels half as wide as tall. The engine is told the screen is 800x480 (square
+// pixels, the same 5:3 shape) and the viewport and scissor halve its heights on the way to the
+// 240x800 frame buffer (c3d_renderstate.cpp). Not on the original 2DS, nor with stereo 3D.
+} // namespace C3DRenderer (the wide mode's settings are global: c3d_backend.h declares them)
+CVAR(Bool, c3d_wide, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+bool g_c3dWide3DS = false;
+int g_c3dFbRows3DS = 400;	// the frame buffer's long side: 400, or 800 in the wide mode
+namespace C3DRenderer
+{
+
+static bool StartWide3DS()
+{
+	g_c3dWide3DS = c3d_wide;
+	g_c3dFbRows3DS = g_c3dWide3DS ? 800 : 400;
+	return g_c3dWide3DS;
+}
+
+C3DFrameBuffer::C3DFrameBuffer() : DFrameBuffer(StartWide3DS() ? 800 : 400, g_c3dWide3DS ? 480 : 240)
 {
 	TheFrameBuffer = this;
+	gfxSetWide(g_c3dWide3DS);
 	// One buffer holds the commands of a whole frame. The default (256 KB) overflowed with the
 	// OPTIONS menu, where every character is a draw with its own state (test 36).
 	C3D_Init(4 * C3D_DEFAULT_CMDBUF_SIZE);
-	mTop = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+	mTop = C3D_RenderTargetCreate(240, g_c3dFbRows3DS, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
 	C3D_RenderTargetSetOutput(mTop, GFX_TOP, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
 
 	ShaderDVLB = DVLB_ParseFile((u32 *)c3d_main_shbin, c3d_main_shbin_size);
@@ -354,8 +373,8 @@ FTexture *C3DFrameBuffer::WipeStartScreen()
 			Diag::FrameN(), mFrameStarted, mClearPending, FrameDraws3DS, (unsigned)px[0], (unsigned)px[1], (unsigned)px[2], (unsigned)px[3], notes.GetChars());
 		N3DS_Log(buf);
 	}
-	auto tex = new FWrapperTexture(400, 240, 1);
-	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, 512, 0, false, "WipeStartScreen") == 0)
+	auto tex = new FWrapperTexture(GetClientWidth(), GetClientHeight(), 1);
+	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, g_c3dFbRows3DS == 800 ? 1024 : 512, 0, false, "WipeStartScreen") == 0)
 	{
 		delete tex;
 		return nullptr;
@@ -370,7 +389,7 @@ FTexture *C3DFrameBuffer::WipeStartScreen()
 	C3D_Tex *dst_tex = hwtex->GetTex();
 	if (dst_tex && mTop->frameBuf.colorBuf)
 	{
-		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * 50, 8);
+		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * (g_c3dFbRows3DS / 8), 8);
 		Printf(PRINT_LOG, "[WIPE] StartScreen copy done\n");
 	}
 
@@ -383,8 +402,8 @@ FTexture *C3DFrameBuffer::WipeEndScreen()
 	// Flush() does; without it the status bar appeared only after the melt.
 	Draw2D();
 	twod->Clear();
-	auto tex = new FWrapperTexture(400, 240, 1);
-	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, 512, 0, false, "WipeEndScreen") == 0)
+	auto tex = new FWrapperTexture(GetClientWidth(), GetClientHeight(), 1);
+	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, g_c3dFbRows3DS == 800 ? 1024 : 512, 0, false, "WipeEndScreen") == 0)
 	{
 		delete tex;
 		return nullptr;
@@ -399,7 +418,7 @@ FTexture *C3DFrameBuffer::WipeEndScreen()
 	C3D_Tex *dst_tex = hwtex->GetTex();
 	if (dst_tex && mTop->frameBuf.colorBuf)
 	{
-		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * 50, 8);
+		C3D_SyncTextureCopy((u32*)mTop->frameBuf.colorBuf, GX_BUFFER_DIM(480, 0), (u32*)dst_tex->data, GX_BUFFER_DIM(480, 32), 7680 * (g_c3dFbRows3DS / 8), 8);
 		Printf(PRINT_LOG, "[WIPE] EndScreen copy done\n");
 	}
 

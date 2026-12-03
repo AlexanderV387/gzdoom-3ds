@@ -1,0 +1,35 @@
+identifier,remarks,default,es
+N3DS_SHOWFPS,3DS options menu,Show FPS,Mostrar FPS
+N3DS_LANGUAGE,3DS options menu,Language / Idioma,Idioma / Language
+N3DS_BUTTONS,3DS options menu,Buttons,Botones
+N3DS_CAMERA,3DS options menu,Camera,Cámara
+N3DS_CSTICKSENS,3DS options menu,C-Stick sensitivity,Sensibilidad del C-Stick
+N3DS_SCHEME,3DS options menu,Scheme,Esquema
+N3DS_SCHEME_CLASSIC,3DS options menu,Classic,Clásico
+N3DS_SCHEME_CAMERA,3DS options menu,Camera on buttons,Cámara con botones
+N3DS_CAMERA_CSTICK,3DS options menu,C-Stick,C-Stick
+N3DS_CAMERA_TOUCH,3DS options menu,Touch screen,Pantalla táctil
+N3DS_CAMERA_BOTH,3DS options menu,C-Stick and touch,C-Stick y táctil
+N3DS_DPAD_UP,3DS options menu,D-Pad up,Cruceta arriba
+N3DS_DPAD_DOWN,3DS options menu,D-Pad down,Cruceta abajo
+N3DS_DPAD_LEFT,3DS options menu,D-Pad left,Cruceta izquierda
+N3DS_DPAD_RIGHT,3DS options menu,D-Pad right,Cruceta derecha
+N3DS_BUTTONS_RESET,3DS options menu,Restore defaults,Restaurar predeterminados
+N3DS_ACT_NONE,3DS options menu,None,Nada
+N3DS_ACT_USE,3DS options menu,Use / open,Usar / abrir
+N3DS_ACT_ATTACK,3DS options menu,Fire,Disparar
+N3DS_ACT_ALTATTACK,3DS options menu,Alt fire,Disparo secundario
+N3DS_ACT_SPEED,3DS options menu,Run,Correr
+N3DS_ACT_JUMP,3DS options menu,Jump,Saltar
+N3DS_ACT_LEFT,3DS options menu,Turn left,Girar a la izquierda
+N3DS_ACT_RIGHT,3DS options menu,Turn right,Girar a la derecha
+N3DS_ACT_LOOKUP,3DS options menu,Look up,Mirar arriba
+N3DS_ACT_LOOKDOWN,3DS options menu,Look down,Mirar abajo
+N3DS_ACT_WEAPPREV,3DS options menu,Previous weapon,Arma anterior
+N3DS_ACT_WEAPNEXT,3DS options menu,Next weapon,Arma siguiente
+N3DS_ACT_MAP,3DS options menu,Map,Mapa
+N3DS_ACT_INVUSE,3DS options menu,Use item,Usar objeto
+N3DS_ACT_INVPREV,3DS options menu,Previous item,Objeto anterior
+N3DS_ACT_INVNEXT,3DS options menu,Next item,Objeto siguiente
+N3DS_WIDE,3DS options menu,800px mode,Modo 800px
+N3DS_WIDE_NOTE,3DS options menu,(sharper; restart the game; no 3D),(más nítido; reinicia el juego; sin 3D)

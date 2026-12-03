@@ -44,8 +44,8 @@ static bool ClampToFrameBuffer(int &left, int &top, int &right, int &bottom)
 	const int l = left, t = top, r = right, b = bottom;
 	left = std::clamp(left, 0, 240);
 	right = std::clamp(right, left, 240);
-	top = std::clamp(top, 0, 400);
-	bottom = std::clamp(bottom, top, 400);
+	top = std::clamp(top, 0, g_c3dFbRows3DS);
+	bottom = std::clamp(bottom, top, g_c3dFbRows3DS);
 	return l != left || t != top || r != right || b != bottom;
 }
 
@@ -182,7 +182,8 @@ void C3DRenderState::SetScissor(int x, int y, int w, int h)
 	// Engine coordinates have their origin at the bottom left of the 400x240 screen; the top
 	// screen's frame buffer is 240x400, turned 90 degrees.
 	const int W = Get()->GetClientWidth();
-	int left = y, top = W - x - w, right = y + h, bottom = W - x;
+	const int hs = g_c3dWide3DS ? 2 : 1;	// the wide mode's 480 engine rows are 240 frame buffer columns
+	int left = y / hs, top = W - x - w, right = (y + h) / hs, bottom = W - x;
 	ClampToFrameBuffer(left, top, right, bottom);
 	C3D_SetScissor(GPU_SCISSOR_NORMAL, left, top, right, bottom);
 #ifdef __3DS__
@@ -199,7 +200,8 @@ void C3DRenderState::SetViewport(int x, int y, int w, int h)
 	// (the engine relies on the window to cut it off) and the console draws it right. What the
 	// PICA200 cannot take is a negative origin: its registers are unsigned and the rectangle
 	// wraps around (test 44: a 640x400 viewport drew the menu enlarged and repeated).
-	int left = y, top = W - x - w, width = h, height = w;
+	const int hs = g_c3dWide3DS ? 2 : 1;	// see SetScissor
+	int left = y / hs, top = W - x - w, width = h / hs, height = w;
 	if (left < 0 || top < 0)
 	{
 		if (!WarnedViewport)
@@ -494,7 +496,7 @@ void C3DRenderState::ApplyMatrices()
 #endif
 		{
 			float sx = 240.f / 256.f;
-			float sy = 400.f / 512.f;
+			float sy = g_c3dFbRows3DS == 800 ? 800.f / 1024.f : 400.f / 512.f;	// the copy's rows in its texture
 
 			int orient = c3d_wipeorient;
 			if (orient == 9) orient = g_wipeDiagOrient3DS;

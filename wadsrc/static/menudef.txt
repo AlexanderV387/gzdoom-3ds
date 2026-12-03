@@ -357,10 +357,10 @@ DefaultOptionMenu
 OptionMenu "OptionsMenu" protected
 {
 	Title "$OPTMNU_TITLE"
+	Submenu "3DS",						"Options3DS"
 	Submenu "$OS_TITLE", "os_Menu"
 	StaticText " "
 	Submenu "$OPTMNU_CONTROLS",			"CustomizeControls"
-	Submenu "$OPTMNU_MOUSE",			"MouseOptions"
 	Submenu "$OPTMNU_JOYSTICK",			"JoystickOptions"
 	StaticText " "
 	Submenu "$OPTMNU_PLAYER",			"NewPlayerMenu"
@@ -368,13 +368,10 @@ OptionMenu "OptionsMenu" protected
 	Submenu "$OPTMNU_COMPATIBILITY",	"CompatibilityOptions"
 	Submenu "$OPTMNU_AUTOMAP",			"AutomapOptions"
 	Submenu "$OPTMNU_HUD",				"HUDOptions"
-	Submenu "$OPTMNU_HAPTICS",			"HapticsOptions"
 	Submenu "$OPTMNU_MISCELLANEOUS",	"MiscOptions"
-	Submenu "$OPTMNU_NETWORK",			"NetworkOptions"
 	Submenu "$OPTMNU_SOUND",			"SoundOptions"
 	Submenu "$OPTMNU_ACCESSIBILITY",	"AccessibilityOptions"
 	Submenu "$OPTMNU_DISPLAY",			"VideoOptions"
-	Submenu "$OPTMNU_VIDEO",			"VideoModeMenu"
 	StaticText " "
 	Option "$OPTMNU_SIMPLEON",			"m_simpleoptions", "OnOff"
 	StaticText " "
@@ -383,10 +380,83 @@ OptionMenu "OptionsMenu" protected
 	SafeCommand	"$OPTMNU_WRITEINI",		"writeini"
 
 	Command "$OPTMNU_CONSOLE",			"menuconsole"
-	Command "$OPTMNU_OPENCONFIG",		"openconfig"
-	Command "$OPTMNU_OPENWADS",			"openwads"
-	Command "$OPTMNU_OPENSCREENSHOTS",	"openscreenshots"
-	Command "$OPTMNU_OPENSAVES",		"opensaves"
+}
+
+// Nintendo 3DS port: what only the 3DS has. The PC-only entries (mouse, network, haptics,
+// video modes, opening folders) were taken out of the menu above.
+OptionString "Languages3DS"
+{
+	"en", "English"
+	"es", "Español"
+}
+
+OptionMenu "Options3DS" protected
+{
+	Title "3DS"
+	Option "$N3DS_LANGUAGE",			"language", "Languages3DS"
+	Option "$N3DS_SHOWFPS",			"vid_fps", "OnOff"
+	Option "$N3DS_WIDE",				"c3d_wide", "OnOff"
+	StaticText "$N3DS_WIDE_NOTE"
+	StaticText " "
+	Submenu "$N3DS_BUTTONS",			"Buttons3DS"
+	Option "$N3DS_CAMERA",				"lod3ds_camera_mode", "CameraMode3DS"
+	Slider "$N3DS_CSTICKSENS",			"lod3ds_cstick_sensitivity", 0.25, 2.0, 0.05, 2
+}
+
+// The 3DS button layout (i_input_3ds.cpp): two schemes, one action per remappable button.
+// The values are the order of ButtonActions there: append only.
+OptionValue "ButtonActions3DS"
+{
+	0, "$N3DS_ACT_NONE"
+	1, "$N3DS_ACT_USE"
+	2, "$N3DS_ACT_ATTACK"
+	3, "$N3DS_ACT_ALTATTACK"
+	4, "$N3DS_ACT_SPEED"
+	5, "$N3DS_ACT_JUMP"
+	6, "$N3DS_ACT_LEFT"
+	7, "$N3DS_ACT_RIGHT"
+	8, "$N3DS_ACT_LOOKUP"
+	9, "$N3DS_ACT_LOOKDOWN"
+	10, "$N3DS_ACT_WEAPPREV"
+	11, "$N3DS_ACT_WEAPNEXT"
+	12, "$N3DS_ACT_MAP"
+	13, "$N3DS_ACT_INVUSE"
+	14, "$N3DS_ACT_INVPREV"
+	15, "$N3DS_ACT_INVNEXT"
+}
+
+OptionValue "ControlScheme3DS"
+{
+	0, "$N3DS_SCHEME_CLASSIC"
+	1, "$N3DS_SCHEME_CAMERA"
+}
+
+OptionValue "CameraMode3DS"
+{
+	0, "$N3DS_CAMERA_CSTICK"
+	1, "$N3DS_CAMERA_TOUCH"
+	2, "$N3DS_CAMERA_BOTH"
+}
+
+OptionMenu "Buttons3DS" protected
+{
+	Title "$N3DS_BUTTONS"
+	Option "$N3DS_SCHEME",				"lod3ds_control_scheme", "ControlScheme3DS"
+	StaticText " "
+	Option "A",							"lod3ds_button_a", "ButtonActions3DS"
+	Option "B",							"lod3ds_button_b", "ButtonActions3DS"
+	Option "X",							"lod3ds_button_x", "ButtonActions3DS"
+	Option "Y",							"lod3ds_button_y", "ButtonActions3DS"
+	Option "L",							"lod3ds_button_l", "ButtonActions3DS"
+	Option "R",							"lod3ds_button_r", "ButtonActions3DS"
+	Option "ZL",						"lod3ds_button_zl", "ButtonActions3DS"
+	Option "ZR",						"lod3ds_button_zr", "ButtonActions3DS"
+	Option "$N3DS_DPAD_UP",				"lod3ds_button_up", "ButtonActions3DS"
+	Option "$N3DS_DPAD_DOWN",			"lod3ds_button_down", "ButtonActions3DS"
+	Option "$N3DS_DPAD_LEFT",			"lod3ds_button_left", "ButtonActions3DS"
+	Option "$N3DS_DPAD_RIGHT",			"lod3ds_button_right", "ButtonActions3DS"
+	StaticText " "
+	SafeCommand "$N3DS_BUTTONS_RESET",	"lod3ds_buttons_reset"
 }
 
 //-------------------------------------------------------------------------------------------
@@ -953,13 +1023,9 @@ OptionMenu "VideoOptions" protected
 {
 	Title "$DSPLYMNU_TITLE"
 
-	Submenu "$DSPLYMNU_GLOPT",                 OpenGLOptions
-	Submenu "$DSPLYMNU_SWOPT",                 SWROptions
 	Submenu "$DSPLYMNU_IMAGEADJUST",           ImageAdjustMenu,       0, false, vid_shadersupport
 	StaticText " "
-	Submenu "$DSPLYMNU_VKOPT",                 VKOptions,             0, false, vid_preferbackend, 1, HideInv
 	Submenu "$GLMNU_TEXOPT",                   GLTextureGLOptions
-	Submenu "$GLMNU_DYNLIGHT",                 GLLightOptions
 	Submenu "$DSPLYMNU_CULLOPT",			   "CullingOptions"
 	StaticText " "
 	Slider "$DSPLYMNU_SCREENSIZE",             screenblocks,           3.0, 12.0, 1.0, 0
@@ -1790,7 +1856,6 @@ OptionMenu "MiscOptions" protected
 	{
 		Option "$MISCMNU_MACFULLSCREENTOGGLE",	"k_allowfullscreentoggle", "OnOff"
 	}
-	Option "$MISCMNU_QUERYIWAD",				"queryiwad", "OnOff"
 	StaticText " "
 	Option "$MISCMNU_FVIEWBOB",            "fviewbob", "OnOff"
 	Option "$MISCMNU_NOCHEATS",					"nocheats", "OnOff"
@@ -1806,19 +1871,16 @@ OptionMenu "MiscOptions" protected
 	Option "$MISCMNU_ENABLESCRIPTSCREENSHOTS",	"enablescriptscreenshot", "OnOff"
 	Option "$MISCMNU_SETSLOTSTRICT",			"setslotstrict", "YesNo"
 	Option "$MISCMNU_INTERSCROLL",				"nointerscrollabort", "OffOn"
-	Option "$MISCMNU_PAUSEINBACKGROUND",		"i_pauseinbackground", "OnOff"
 	StaticText " "
 	Option "$MISCMNU_CACHENODES",				"gl_cachenodes", "OnOff"
 	Slider "$MISCMNU_CACHETIME",				"gl_cachetime", 0.0, 2.0, 0.1
 	SafeCommand "$MISCMNU_CLEARNODECACHE",		"clearnodecache"
 	StaticText " "
-	Option "$OPTMNU_LANGUAGE",					"language", "LanguageOptions"
 
 	StaticText " "
 	Option "$MISCMNU_QUICKEXIT",				"m_quickexit", "OnOff"
 
 	StaticText " "
-	Option	"$DSPLYMNU_SHOWENDOOM",			"showendoom", "Endoom"
 
 	StaticText " "
 	Option "$MISCMNU_CLEANMENU",				"m_cleanscale", "OffOn"
@@ -2733,19 +2795,11 @@ OptionMenu SoundOptions protected
 	Submenu "$SNDMNU_MIDIDEVICE",       "MidiDevicesMenu"
 	Submenu "$SNDMNU_MIDIPLAYER",       "MidiPlayerOptions"
 	StaticText " "
-	Slider "$SNDMNU_CHANNELS",          "snd_channels",        64, 256, 8, 0
-	Option "$SNDMNU_BACKGROUND",        "i_soundinbackground", "OnOff"
+	Slider "$SNDMNU_CHANNELS",          "snd_channels",        16, 64, 8, 0
 	Option "$SNDMNU_UNDERWATERREVERB",  "snd_waterreverb",     "OnOff"
 	Option "$SNDMNU_RANDOMIZEPITCHES",  "snd_pitched",         "OnOff"
-	Option "$ADVSNDMNU_SAMPLERATE",     "snd_samplerate",      "SampleRates"
-	Option "$ADVSNDMNU_HRTF",           "snd_hrtf",            "AutoOffOn"
 	StaticText " "
-	ifoption(openal)
-	{
-		Submenu "$SNDMNU_OPENAL",       "OpenALSoundItems"
-	}
 	Submenu "$SNDMNU_MODREPLAYER",      "ModReplayerOptions"
-	Submenu "$OPTMNU_REVERB",           "ReverbEdit"
 	StaticText " "
 	Command "$SNDMNU_RESTART",          "snd_reset"
 }

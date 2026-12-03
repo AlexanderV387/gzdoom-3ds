@@ -56,7 +56,7 @@ bool			pauseext;
 FStartupInfo GameStartupInfo;
 
 #ifdef __3DS__
-CVAR(Bool, vid_fps, true, 0)
+CVAR(Bool, vid_fps, false, CVAR_ARCHIVE)	// OPTIONS -> 3DS -> Show FPS
 CVAR(Bool, vid_vsync, false, 0)
 #else
 CVAR(Bool, vid_fps, false, 0)
@@ -99,7 +99,12 @@ EXTERN_CVAR(Bool, updater_auto_updates)
 EXTERN_CVAR(Bool, updater_check_updates)
 #endif
 
+#ifdef __3DS__
+// 3DS: "auto" ends up in English anyway; the 3DS menu offers English and Spanish (stringtable.cpp keeps only those).
+CUSTOM_CVAR(String, language, "en", CVAR_ARCHIVE | CVAR_NOINITCALL | CVAR_GLOBALCONFIG)
+#else
 CUSTOM_CVAR(String, language, "auto", CVAR_ARCHIVE | CVAR_NOINITCALL | CVAR_GLOBALCONFIG)
+#endif
 {
 	GStrings.UpdateLanguage(self);
 	UpdateGenericUI(ui_generic);

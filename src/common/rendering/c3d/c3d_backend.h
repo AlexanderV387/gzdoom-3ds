@@ -24,6 +24,9 @@
 
 class FTexture;
 
+extern bool g_c3dWide3DS;
+extern int g_c3dFbRows3DS;
+
 namespace C3DRenderer
 {
 
@@ -206,8 +209,8 @@ public:
 	void InitializeState() override;
 	void Update() override;
 	bool IsFullscreen() override { return true; }
-	int GetClientWidth() override { return 400; }
-	int GetClientHeight() override { return 240; }
+	int GetClientWidth() override { return g_c3dWide3DS ? 800 : 400; }	// 800x480 in the wide mode (c3d_framebuffer.cpp)
+	int GetClientHeight() override { return g_c3dWide3DS ? 480 : 240; }
 	const char *DeviceName() const override { return "PICA200 (citro3d)"; }
 	int Backend() override { return 3; }
 
