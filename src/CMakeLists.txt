@@ -1356,6 +1356,11 @@ if (USE_PCH)
 endif()
 
 set_source_files_properties( ${FASTMATH_SOURCES} PROPERTIES COMPILE_FLAGS ${ZD_FASTMATH_FLAG} )
+if( CMAKE_SYSTEM_NAME STREQUAL "Nintendo3DS" )
+	# devkitARM's GCC 16.1 crashes (internal compiler error in the dep_fusion pass) on hq4x.cpp
+	# during link-time optimization. hq4x is texture upscaling, unused on the 3DS: build it without LTO.
+	set_source_files_properties( common/textures/hires/hqnx/hq4x.cpp PROPERTIES COMPILE_FLAGS "${ZD_FASTMATH_FLAG} -fno-lto" )
+endif()
 set_source_files_properties( xlat/parse_xlat.cpp PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/xlat_parser.c" )
 set_source_files_properties( common/engine/sc_man.cpp PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/sc_man_scanner.h" )
 set_source_files_properties( ${NOT_COMPILED_SOURCE_FILES} PROPERTIES HEADER_FILE_ONLY TRUE )

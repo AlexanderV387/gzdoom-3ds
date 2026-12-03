@@ -293,10 +293,26 @@ void C3DFrameBuffer::ScreenBegin()
 	}
 }
 
+// Test 89 diagnostic: what the last frames before a wipe did (draws, cleared), printed by
+// WipeStartScreen to find where the black frame between levels comes from.
+struct FrameNote3DS { int frame; int draws; bool cleared; bool started; };
+static FrameNote3DS FrameRing3DS[8];
+static int FrameRingPos3DS = 0, FrameDraws3DS = 0;
+static bool FrameCleared3DS = false;
+
+static void NoteFrame3DS(bool started)
+{
+	FrameRing3DS[FrameRingPos3DS++ & 7] = { Diag::FrameN(), FrameDraws3DS, FrameCleared3DS, started };
+	FrameDraws3DS = 0;
+	FrameCleared3DS = false;
+}
+
 void C3DFrameBuffer::ClearIfPending()
 {
+	FrameDraws3DS++;
 	if (!mClearPending || !mFrameStarted) return;
 	mClearPending = false;
+	FrameCleared3DS = true;
 	C3D_RenderTargetClear(mTop, C3D_CLEAR_ALL, 0x000000ff, 0);
 }
 
@@ -318,6 +334,26 @@ void C3DFrameBuffer::Draw2D()
 
 FTexture *C3DFrameBuffer::WipeStartScreen()
 {
+	{
+		// Test 89 diagnostic: the frames before this capture, and four pixels of what is captured.
+		FString notes;
+		for (int i = 0; i < 8; i++)
+		{
+			const auto &n = FrameRing3DS[(FrameRingPos3DS + i) & 7];
+			notes.AppendFormat(" f%d:d%d%s%s", n.frame, n.draws, n.cleared ? "C" : "", n.started ? "" : "(no frame)");
+		}
+		u32 px[4] = {};
+		if (mTop->frameBuf.colorBuf)
+		{
+			u32 *cb = (u32 *)mTop->frameBuf.colorBuf;
+			GSPGPU_InvalidateDataCache(cb, 240 * 400 * 4);
+			px[0] = cb[0]; px[1] = cb[240 * 100 + 64]; px[2] = cb[240 * 200 + 128]; px[3] = cb[240 * 300 + 192];
+		}
+		char buf[640];	// N3DS_Log: Printf(PRINT_LOG) does not reach the 3DS log
+		snprintf(buf, sizeof(buf), "[WIPE] start: frame %d started=%d clearPending=%d draws so far=%d px=%08x %08x %08x %08x; last frames:%s\n",
+			Diag::FrameN(), mFrameStarted, mClearPending, FrameDraws3DS, (unsigned)px[0], (unsigned)px[1], (unsigned)px[2], (unsigned)px[3], notes.GetChars());
+		N3DS_Log(buf);
+	}
 	auto tex = new FWrapperTexture(400, 240, 1);
 	if (tex->GetSystemTexture()->CreateTexture(nullptr, 256, 512, 0, false, "WipeStartScreen") == 0)
 	{
@@ -579,6 +615,7 @@ void C3DFrameBuffer::Update()
 #endif
 	mFrameStarted = false;
 	Diag::FrameDone(true);
+	NoteFrame3DS(true);
 	TheRenderState->ResetDeviceState();
 	TheRenderState->BeginFrame();
 	Super::Update();
