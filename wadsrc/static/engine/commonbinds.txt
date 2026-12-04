@@ -60,22 +60,22 @@ rstickright +right
 rstickup +lookup
 rstickdown +lookdown
 pad_a +use
-pad_b crouch
-pad_x +reload
-pad_y +jump
+pad_b +speed
+pad_x weapnext
+pad_y weapprev
 rtrigger +attack
-ltrigger +altattack
-lshoulder weapprev
-rshoulder weapnext
+ltrigger +speed
+lshoulder +strafe
+rshoulder +attack
 pad_start menu_main
 pad_back togglemap
 pad_touchpad togglemap
 rthumb +zoom
 guide pause
-dpadleft invprev
-dpadright invnext
-dpaddown invuse
-dpadup "slot 1"
+dpadleft +moveleft
+dpadright +moveright
+dpaddown +back
+dpadup +forward
 paddle_1 "slot 2"
 paddle_2 "slot 3"
 paddle_3 "slot 4"

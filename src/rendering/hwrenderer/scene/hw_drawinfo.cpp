@@ -44,6 +44,7 @@
 // 3DS scene timing: where the main view's frame time goes. Averages per frame
 // are printed every 300 main-view frames as "[SCENE] ...".
 #include "i_time.h"
+#include "platform_3ds.h"
 void GetDrawSubmitStats3DS(uint64_t &draws, uint64_t &us);
 void C3DSplitFrameAfterScene();
 static uint64_t sc_create = 0, sc_opaque = 0, sc_portals = 0, sc_transl = 0, sc_frames = 0;
@@ -1098,9 +1099,11 @@ void HWDrawInfo::DrawScene(int drawmode)
 			uint64_t draws, submitUs;
 			GetDrawSubmitStats3DS(draws, submitUs);
 			const double n = (double)sc_frames;
-			Printf("[SCENE] per frame: create(BSP) %.2f ms, opaque %.2f ms, portals+sky %.2f ms, translucent %.2f ms; draws %.0f, submit (Apply+attribs+draw) %.2f ms\n",
+			FString line3DS;
+			line3DS.Format("[SCENE] per frame: create(BSP) %.2f ms, opaque %.2f ms, portals+sky %.2f ms, translucent %.2f ms; draws %.0f, submit (Apply+attribs+draw) %.2f ms\n",
 				sc_create / n / 1000.0, sc_opaque / n / 1000.0, sc_portals / n / 1000.0, sc_transl / n / 1000.0,
 				draws / n, submitUs / n / 1000.0);
+			N3DS_Log(line3DS.GetChars());	// only to the log: Printf also shows it on screen
 			sc_create = sc_opaque = sc_portals = sc_transl = sc_frames = 0;
 		}
 	}

@@ -125,8 +125,18 @@ int AspectMultiplier(float aspect)
 		return (int)round(200.0f / (AspectBaseHeight(aspect) / 3.0f) * 48.0f);
 }
 
+#ifdef __3DS__
+// Test 93: the 3DS wide mode tells the engine the screen is 800x480 (c3d_framebuffer.cpp). At
+// 400x240 every text scale works out to 1; at 800x480 it would stay 1 and the FPS counter, the
+// pickup messages and the console came out half as big. Give them the 400x240 size: 2.
+extern bool g_c3dWide3DS;
+#endif
+
 int GetUIScale(F2DDrawer *drawer, int altval)
 {
+#ifdef __3DS__
+	if (g_c3dWide3DS) return 2;
+#endif
 	int scaleval;
 	if (altval > 0) scaleval = altval;
 	else if (uiscale == 0)
@@ -148,6 +158,9 @@ int GetUIScale(F2DDrawer *drawer, int altval)
 // The new console font is twice as high, so the scaling calculation must factor that in.
 int GetConScale(F2DDrawer* drawer, int altval)
 {
+#ifdef __3DS__
+	if (g_c3dWide3DS) return 2;
+#endif
 	int scaleval;
 	if (altval > 0) scaleval = (altval+1) / 2;
 	else if (uiscale == 0)

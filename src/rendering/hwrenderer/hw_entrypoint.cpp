@@ -23,6 +23,7 @@
 #include "r_utility.h"
 #include "d_player.h"
 #include "i_time.h"
+#include "platform_3ds.h"
 #include "swrenderer/r_swscene.h"
 #include "swrenderer/r_renderer.h"
 #include "hw_dynlightdata.h"
@@ -218,8 +219,10 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 		if (++vw_frames >= 300)
 		{
 			const double n = (double)vw_frames * 1000.0;
-			Printf("[VIEW] per frame: total %.2f ms = setup %.2f + ProcessScene %.2f + EndDrawScene/PostProcess %.2f + rest %.2f\n",
+			FString line3DS;
+			line3DS.Format("[VIEW] per frame: total %.2f ms = setup %.2f + ProcessScene %.2f + EndDrawScene/PostProcess %.2f + rest %.2f\n",
 				vw_total / n, vw_setup / n, vw_process / n, vw_post / n, (vw_total - vw_setup - vw_process - vw_post) / n);
+			N3DS_Log(line3DS.GetChars());	// only to the log: Printf also shows it on screen
 			vw_setup = vw_process = vw_post = vw_total = vw_frames = 0;
 		}
 	}

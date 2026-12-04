@@ -360,7 +360,7 @@ OptionMenu "OptionsMenu" protected
 	Submenu "3DS",						"Options3DS"
 	Submenu "$OS_TITLE", "os_Menu"
 	StaticText " "
-	Submenu "$OPTMNU_CONTROLS",			"CustomizeControls"
+	Submenu "$OPTMNU_CONTROLS",			"Controls3DS"	// 3DS: the basic list; it leads to the full one
 	Submenu "$OPTMNU_JOYSTICK",			"JoystickOptions"
 	StaticText " "
 	Submenu "$OPTMNU_PLAYER",			"NewPlayerMenu"
@@ -390,6 +390,26 @@ OptionString "Languages3DS"
 	"es", "Español"
 }
 
+// The basic controls: pick an action, press a 3DS button (the engine's own key binding).
+// Everything else is in "Advanced controls" (CustomizeControls).
+OptionMenu "Controls3DS" protected
+{
+	Title "$N3DS_CONTROLS"
+	Control    "$CNTRLMNU_ATTACK"           , "+attack"
+	Control    "$CNTRLMNU_USE"              , "+use"
+	Control    "$CNTRLMNU_RUN"              , "+speed"
+	Control    "$CNTRLMNU_STRAFE"           , "+strafe"
+	Control    "$CNTRLMNU_NEXTWEAPON"       , "weapnext"
+	Control    "$CNTRLMNU_PREVIOUSWEAPON"   , "weapprev"
+	Control    "$CNTRLMNU_AUTOMAP"          , "togglemap"
+	Control    "$CNTRLMNU_JUMP"             , "+jump"
+	Control    "$CNTRLMNU_CROUCH"           , "+crouch"
+	Control    "$CNTRLMNU_ALTATTACK"        , "+altattack"
+	StaticText " "
+	Submenu "$N3DS_ADVANCED",			"CustomizeControls"
+	SafeCommand "$OPTMNU_DEFAULTS",		"resetb2defaults"
+}
+
 OptionMenu "Options3DS" protected
 {
 	Title "3DS"
@@ -397,67 +417,8 @@ OptionMenu "Options3DS" protected
 	Option "$N3DS_SHOWFPS",			"vid_fps", "OnOff"
 	Option "$N3DS_WIDE",				"c3d_wide", "OnOff"
 	StaticText "$N3DS_WIDE_NOTE"
-	StaticText " "
-	Submenu "$N3DS_BUTTONS",			"Buttons3DS"
-	Option "$N3DS_CAMERA",				"lod3ds_camera_mode", "CameraMode3DS"
-	Slider "$N3DS_CSTICKSENS",			"lod3ds_cstick_sensitivity", 0.25, 2.0, 0.05, 2
 }
 
-// The 3DS button layout (i_input_3ds.cpp): two schemes, one action per remappable button.
-// The values are the order of ButtonActions there: append only.
-OptionValue "ButtonActions3DS"
-{
-	0, "$N3DS_ACT_NONE"
-	1, "$N3DS_ACT_USE"
-	2, "$N3DS_ACT_ATTACK"
-	3, "$N3DS_ACT_ALTATTACK"
-	4, "$N3DS_ACT_SPEED"
-	5, "$N3DS_ACT_JUMP"
-	6, "$N3DS_ACT_LEFT"
-	7, "$N3DS_ACT_RIGHT"
-	8, "$N3DS_ACT_LOOKUP"
-	9, "$N3DS_ACT_LOOKDOWN"
-	10, "$N3DS_ACT_WEAPPREV"
-	11, "$N3DS_ACT_WEAPNEXT"
-	12, "$N3DS_ACT_MAP"
-	13, "$N3DS_ACT_INVUSE"
-	14, "$N3DS_ACT_INVPREV"
-	15, "$N3DS_ACT_INVNEXT"
-}
-
-OptionValue "ControlScheme3DS"
-{
-	0, "$N3DS_SCHEME_CLASSIC"
-	1, "$N3DS_SCHEME_CAMERA"
-}
-
-OptionValue "CameraMode3DS"
-{
-	0, "$N3DS_CAMERA_CSTICK"
-	1, "$N3DS_CAMERA_TOUCH"
-	2, "$N3DS_CAMERA_BOTH"
-}
-
-OptionMenu "Buttons3DS" protected
-{
-	Title "$N3DS_BUTTONS"
-	Option "$N3DS_SCHEME",				"lod3ds_control_scheme", "ControlScheme3DS"
-	StaticText " "
-	Option "A",							"lod3ds_button_a", "ButtonActions3DS"
-	Option "B",							"lod3ds_button_b", "ButtonActions3DS"
-	Option "X",							"lod3ds_button_x", "ButtonActions3DS"
-	Option "Y",							"lod3ds_button_y", "ButtonActions3DS"
-	Option "L",							"lod3ds_button_l", "ButtonActions3DS"
-	Option "R",							"lod3ds_button_r", "ButtonActions3DS"
-	Option "ZL",						"lod3ds_button_zl", "ButtonActions3DS"
-	Option "ZR",						"lod3ds_button_zr", "ButtonActions3DS"
-	Option "$N3DS_DPAD_UP",				"lod3ds_button_up", "ButtonActions3DS"
-	Option "$N3DS_DPAD_DOWN",			"lod3ds_button_down", "ButtonActions3DS"
-	Option "$N3DS_DPAD_LEFT",			"lod3ds_button_left", "ButtonActions3DS"
-	Option "$N3DS_DPAD_RIGHT",			"lod3ds_button_right", "ButtonActions3DS"
-	StaticText " "
-	SafeCommand "$N3DS_BUTTONS_RESET",	"lod3ds_buttons_reset"
-}
 
 //-------------------------------------------------------------------------------------------
 //
@@ -591,10 +552,7 @@ OptionMenu "CustomizeControls" protected
 	Submenu    "$CNTRLMNU_INVENTORY"   , "InventoryControlsMenu"
 	Submenu    "$MAPCNTRLMNU_CONTROLS" , "MapControlsMenu"
 	Submenu    "$CNTRLMNU_OTHER"       , "OtherControlsMenu"
-	Submenu    "$CNTRLMNU_POPUPS"      , "StrifeControlsMenu"
-	Submenu    "$MNU_MULTIPLAYER"        , "ChatControlsMenu"
 	StaticText ""
-	Option "$CNTRLMNU_LAYOUT",			"cl_defaultconfiguration", "Layouts"
 	SafeCommand "$OPTMNU_DEFAULTS",		"resetb2defaults"
 }
 
@@ -635,8 +593,6 @@ OptionMenu "ActionControlsMenu" protected
 	Control    "$CNTRLMNU_LAND"             , "land"
 
 	StaticText ""
-	Control    "$CNTRLMNU_MOUSELOOK"        , "+mlook"
-	Control    "$CNTRLMNU_KEYBOARDLOOK"     , "+klook"
 	Control    "$CNTRLMNU_LOOKUP"           , "+lookup"
 	Control    "$CNTRLMNU_LOOKDOWN"         , "+lookdown"
 	Control    "$CNTRLMNU_CENTERVIEW"       , "centerview"
