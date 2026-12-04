@@ -296,6 +296,12 @@ void V_UpdateModeSize (int width, int height)
 	else if (w < 1920) factor = 2;
 	else factor = int(factor * 0.7);
 
+#ifdef __3DS__
+	// Test 94: the 3DS wide mode's 800x480 must look like 400x240 (factor 1) at twice the size;
+	// the option menus use this factor and came out half as big, almost unreadable.
+	extern bool g_c3dWide3DS;
+	if (g_c3dWide3DS) factor = 2;
+#endif
 	CleanYfac_1 = CleanXfac_1 = factor;// max(1, int(factor * 0.7));
 	CleanWidth_1 = width / CleanXfac_1;
 	CleanHeight_1 = height / CleanYfac_1;
