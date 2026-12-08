@@ -1083,6 +1083,9 @@ public:
 	bool Responder(event_t* ev, bool last) override;
 	void Ticker(void) override;
 	void Drawer(int bottom) override;
+#ifdef __3DS__
+	void DrawBottom3DS(bool first);
+#endif
 	void NewResolution() override;
 	void NewUIScale() override;
 	void LevelInit() override;
@@ -3634,6 +3637,72 @@ void AM_ToggleMap()
 //
 //
 //=============================================================================
+
+#ifdef __3DS__
+//=============================================================================
+//
+// Test 95: the 3DS bottom screen's map. A second DAutomap of its own (scale, position), so the
+// top screen's automap (togglemap) is left as it was. It always follows the player, north up,
+// at a fixed zoom; twod is the bottom screen's 320x240 drawer while it draws
+// (C3DFrameBuffer::DrawBottom3DS).
+//
+//=============================================================================
+
+CVAR(Bool, n3ds_bottommap, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+void DAutomap::DrawBottom3DS(bool first)
+{
+	f_x = f_y = 0;
+	f_w = twod->GetWidth();
+	f_h = twod->GetHeight();
+	if (first)
+	{
+		startDisplay();
+		scale_mtof = 0.2 * f_h / 240.;	// about 1600 map units across the screen
+		scale_ftom = 1.0 / scale_mtof;
+	}
+	doFollowPlayer();
+	changeWindowLoc();
+	MapPortalGroup = 0;
+	AM_initColors(false);
+	clearFB(AMColors[AMColors.Background]);
+	activateNewScale();
+	const bool allmap = (Level->flags2 & LEVEL2_ALLMAP) != 0;
+	if (AMColors.isValid(AMColors.SectorFillColor) && AMColors.fillAlpha > 0.0)
+		drawSubsectors();
+	drawWalls(allmap);
+	drawPlayers();
+	drawThings(allmap);
+}
+
+static DAutomap *Bottom3DS;
+static bool Bottom3DSStarted;
+
+// p_setup.cpp, right after the level's own automap: a fresh bottom map for the new level.
+void AM_Bottom3DSLevelInit(FLevelLocals *Level)
+{
+	if (Bottom3DS != nullptr)
+	{
+		Bottom3DS->ObjectFlags &= ~OF_Fixed;
+		Bottom3DS->Destroy();
+	}
+	Bottom3DS = Create<DAutomap>();
+	Bottom3DS->ObjectFlags |= OF_Fixed;	// only this pointer holds it: keep the collector away
+	Bottom3DS->Level = Level;
+	Bottom3DS->LevelInit();
+	Bottom3DSStarted = false;
+}
+
+void AM_DrawBottom3DS()
+{
+	if (!n3ds_bottommap || gamestate != GS_LEVEL || Bottom3DS == nullptr || Bottom3DS->Level != primaryLevel)
+		return;
+	if (players[consoleplayer].camera == nullptr)
+		return;
+	Bottom3DS->DrawBottom3DS(!Bottom3DSStarted);
+	Bottom3DSStarted = true;
+}
+#endif
 
 DAutomapBase *AM_Create(FLevelLocals *Level)
 {

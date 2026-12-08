@@ -415,6 +415,8 @@ OptionMenu "Options3DS" protected
 	Option "$N3DS_SHOWFPS",			"vid_fps", "OnOff"
 	Option "$N3DS_WIDE",				"c3d_wide", "OnOff"
 	StaticText "$N3DS_WIDE_NOTE"
+	StaticText " "
+	Option "$N3DS_BOTTOMMAP",			"n3ds_bottommap", "OnOff"
 }
 
 

@@ -612,6 +612,12 @@ void P_SetupLevel(FLevelLocals *Level, int position, bool newGame)
 
 	Level->automap = AM_Create(Level);
 	Level->automap->LevelInit();
+#ifdef __3DS__
+	{
+		void AM_Bottom3DSLevelInit(FLevelLocals *Level);
+		AM_Bottom3DSLevelInit(Level);	// test 95: the bottom screen's own map
+	}
+#endif
 	Level->SetCompatLineOnSide(true);
 
 	// [RH] Start lightning, if MAPINFO tells us to

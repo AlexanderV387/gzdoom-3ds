@@ -110,7 +110,7 @@ void RunDeferredFrees()
 	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
 	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
 
-// Test 92: OPTIONS -> 3DS -> 800px mode (needs a restart). The top screen in its wide mode,
+// Test 92: OPTIONS -> 3DS -> 800px mode (test 95: switched between two frames, no restart). The top screen in its wide mode,
 // 800x240 with pixels half as wide as tall. The engine is told the screen is 800x480 (square
 // pixels, the same 5:3 shape) and the viewport and scissor halve its heights on the way to the
 // 240x800 frame buffer (c3d_renderstate.cpp). Not on the original 2DS, nor with stereo 3D.
@@ -118,6 +118,8 @@ void RunDeferredFrees()
 CVAR(Bool, c3d_wide, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 bool g_c3dWide3DS = false;
 int g_c3dFbRows3DS = 400;	// the frame buffer's long side: 400, or 800 in the wide mode
+bool g_c3dBottom3DS = false;	// test 95: true while the bottom screen is drawn (320x240, never wide)
+void AM_DrawBottom3DS();	// am_map.cpp: the bottom screen's map
 namespace C3DRenderer
 {
 
@@ -126,6 +128,54 @@ static bool StartWide3DS()
 	g_c3dWide3DS = c3d_wide;
 	g_c3dFbRows3DS = g_c3dWide3DS ? 800 : 400;
 	return g_c3dWide3DS;
+}
+
+// Test 95: the menu switch takes effect between two frames. The old target is deleted (that
+// waits for the GPU), the screen mode changes and a target of the new size takes its place;
+// DFrameBuffer::Update then sees the new client size and resizes the engine (2D, UI scale).
+// Test 95: the bottom screen, drawn at the end of every other frame (30 per second are enough
+// there) into the same citro3d frame. The map is drawn by a 2D drawer of its own (twod points to
+// it meanwhile) and the render state is told it is on the 320x240 screen (g_c3dBottom3DS).
+void C3DFrameBuffer::DrawBottom3DS()
+{
+	static int frame;
+	if (!mBottom || (frame++ & 1)) return;
+	static F2DDrawer bottom2d;
+	F2DDrawer *top2d = twod;
+	twod = &bottom2d;
+	bottom2d.Begin(320, 240);
+	AM_DrawBottom3DS();
+	bottom2d.End();
+	twod = top2d;
+
+	const bool wide = g_c3dWide3DS;
+	const int rows = g_c3dFbRows3DS;
+	g_c3dBottom3DS = true;
+	g_c3dWide3DS = false;
+	g_c3dFbRows3DS = 320;
+	C3D_RenderTargetClear(mBottom, C3D_CLEAR_ALL, 0x000000ff, 0);
+	C3D_FrameDrawOn(mBottom);
+	TheRenderState->ResetDeviceState();
+	::Draw2D(&bottom2d, *TheRenderState, 0, 0, 320, 240);
+	bottom2d.Clear();
+	g_c3dBottom3DS = false;
+	g_c3dWide3DS = wide;
+	g_c3dFbRows3DS = rows;
+	C3D_FrameDrawOn(mTop);
+	TheRenderState->ResetDeviceState();
+}
+
+bool C3DFrameBuffer::ApplyWide3DS()
+{
+	if (c3d_wide == g_c3dWide3DS) return false;
+	C3D_RenderTargetDelete(mTop);
+	g_c3dWide3DS = c3d_wide;
+	g_c3dFbRows3DS = g_c3dWide3DS ? 800 : 400;
+	gfxSetWide(g_c3dWide3DS);
+	mTop = C3D_RenderTargetCreate(240, g_c3dFbRows3DS, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+	C3D_RenderTargetSetOutput(mTop, GFX_TOP, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
+	N3DS_Log(g_c3dWide3DS ? "[WIDE] switched to 800 px\n" : "[WIDE] switched to 400 px\n");
+	return true;
 }
 
 C3DFrameBuffer::C3DFrameBuffer() : DFrameBuffer(StartWide3DS() ? 800 : 400, g_c3dWide3DS ? 480 : 240)
@@ -137,6 +187,9 @@ C3DFrameBuffer::C3DFrameBuffer() : DFrameBuffer(StartWide3DS() ? 800 : 400, g_c3
 	C3D_Init(4 * C3D_DEFAULT_CMDBUF_SIZE);
 	mTop = C3D_RenderTargetCreate(240, g_c3dFbRows3DS, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
 	C3D_RenderTargetSetOutput(mTop, GFX_TOP, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
+	// Test 95: the bottom screen, 320x240 (a 240x320 frame buffer, turned like the top one).
+	mBottom = C3D_RenderTargetCreate(240, 320, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+	if (mBottom) C3D_RenderTargetSetOutput(mBottom, GFX_BOTTOM, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
 
 	ShaderDVLB = DVLB_ParseFile((u32 *)c3d_main_shbin, c3d_main_shbin_size);
 	shaderProgramInit(&ShaderProgram);
@@ -168,6 +221,7 @@ C3DFrameBuffer::~C3DFrameBuffer()
 	N3DS_Log("[EXIT] FB ~before C3D_RenderTargetDelete"); N3DS_LogFlush();
 #endif
 	C3D_RenderTargetDelete(mTop);
+	if (mBottom) C3D_RenderTargetDelete(mBottom);
 #ifdef __3DS__
 	N3DS_Log("[EXIT] FB ~after C3D_RenderTargetDelete"); N3DS_LogFlush();
 #endif
@@ -625,6 +679,7 @@ void C3DFrameBuffer::Update()
 		Draw2D();	// everything 2D still pending (menus, HUD, console, title)
 	}
 	twod->Clear();
+	DrawBottom3DS();	// test 95
 #ifdef __3DS__
 	Diag::TimingBegin(Diag::TC_FrameEnd);
 #endif
@@ -635,9 +690,11 @@ void C3DFrameBuffer::Update()
 	mFrameStarted = false;
 	Diag::FrameDone(true);
 	NoteFrame3DS(true);
+	bool resized = ApplyWide3DS();	// test 95: only here, with no frame open
 	TheRenderState->ResetDeviceState();
 	TheRenderState->BeginFrame();
 	Super::Update();
+	if (resized) SetViewportRects(nullptr);	// the 3D view's rectangle for the new size
 	if (gameloop_abort)
 	{
 		char buf[128];

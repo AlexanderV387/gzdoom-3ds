@@ -25,6 +25,7 @@
 class FTexture;
 
 extern bool g_c3dWide3DS;
+extern bool g_c3dBottom3DS;	// test 95: drawing the bottom screen (320x240)
 extern int g_c3dFbRows3DS;
 
 namespace C3DRenderer
@@ -208,9 +209,11 @@ public:
 
 	void InitializeState() override;
 	void Update() override;
+	bool ApplyWide3DS();
+	void DrawBottom3DS();
 	bool IsFullscreen() override { return true; }
-	int GetClientWidth() override { return g_c3dWide3DS ? 800 : 400; }	// 800x480 in the wide mode (c3d_framebuffer.cpp)
-	int GetClientHeight() override { return g_c3dWide3DS ? 480 : 240; }
+	int GetClientWidth() override { return g_c3dBottom3DS ? 320 : g_c3dWide3DS ? 800 : 400; }	// 800x480 in the wide mode (c3d_framebuffer.cpp)
+	int GetClientHeight() override { return g_c3dBottom3DS ? 240 : g_c3dWide3DS ? 480 : 240; }
 	const char *DeviceName() const override { return "PICA200 (citro3d)"; }
 	int Backend() override { return 3; }
 
@@ -229,7 +232,7 @@ public:
 	bool RenderTextureIsFlipped() const override { return false; }
 
 	void ScreenBegin();	// starts the citro3d frame if needed
-	C3D_RenderTarget *Target() { return mTop; }
+	C3D_RenderTarget *Target() { return g_c3dBottom3DS ? mBottom : mTop; }
 	bool IsFrameBlocked() const { return mFrameBlocked; }	// no citro3d frame this time
 	// Test 88: the frame is cleared at its first draw, not when it starts. A frame that only
 	// sets state (a level load, texture uploads) keeps the last image, so the melt's start
@@ -239,6 +242,7 @@ public:
 
 private:
 	C3D_RenderTarget *mTop = nullptr;
+	C3D_RenderTarget *mBottom = nullptr;	// test 95
 	bool mFrameStarted = false;
 	bool mFrameBlocked = false;
 };

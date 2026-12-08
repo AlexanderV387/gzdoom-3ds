@@ -1486,6 +1486,11 @@ void SetDefaultMenuColors()
 	OptionSettings.mFontColorHeader = V_FindFontColor(gameinfo.mFontColorHeader);
 	OptionSettings.mFontColorHighlight = V_FindFontColor(gameinfo.mFontColorHighlight);
 	OptionSettings.mFontColorSelection = V_FindFontColor(gameinfo.mFontColorSelection);
+#ifdef __3DS__
+	// 3DS: "untranslated" labels take the look of the game's small font only while that font
+	// covers the language; in Spanish they turned white. Use the title color (red in Doom) always.
+	if (OptionSettings.mFontColor == CR_UNTRANSLATED) OptionSettings.mFontColor = OptionSettings.mTitleColor;
+#endif
 
 	auto cls = PClass::FindClass(gameinfo.HelpMenuClass);
 	if (!cls)
