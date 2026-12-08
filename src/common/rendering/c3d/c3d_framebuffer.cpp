@@ -147,6 +147,15 @@ void C3DFrameBuffer::DrawBottom3DS()
 	AM_DrawBottom3DS();
 	bottom2d.End();
 	twod = top2d;
+	static bool logged;
+	if (!logged && bottom2d.mData.Size() > 0)
+	{
+		// Test 96 diagnostic: the first bottom map that has anything in it.
+		logged = true;
+		char buf[128];
+		snprintf(buf, sizeof(buf), "[BOTTOM] first map: %u commands, %u vertices\n", bottom2d.mData.Size(), bottom2d.mVertices.Size());
+		N3DS_Log(buf);
+	}
 
 	const bool wide = g_c3dWide3DS;
 	const int rows = g_c3dFbRows3DS;

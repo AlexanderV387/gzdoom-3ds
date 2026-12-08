@@ -1042,6 +1042,35 @@ void F2DDrawer::AddLine(const DVector2& v1, const DVector2& v2, const IntRect* c
 		dg.mFlags |= DTF_Scissor;
 	}
 
+#ifdef __3DS__
+	// Test 96: the PICA200 has no line primitive (c3d_renderstate.cpp skips DT_Lines, so the
+	// automap came out black): a thin quad of two triangles instead, half a pixel longer at
+	// each end so the walls join. On the 800px mode's 800x480 drawer the engine's rows are half a
+	// screen row, so the quad is twice as thick there (the bottom screen's drawer is 320x240).
+	DVector2 dir = v2 - v1;
+	if (dir.LengthSquared() < 1e-9) dir = DVector2(1, 0);
+	dir.MakeUnit();
+	const DVector2 perp = dir.Rotated90CCW() * (Height > 240 ? 1.0 : 0.6);
+	const DVector2 ext = dir * 0.5;
+
+	dg.mType = DrawTypeTriangles;
+	dg.mRenderStyle = LegacyRenderStyles[STYLE_Translucent];
+	dg.mVertCount = 4;
+	dg.mVertIndex = (int)mVertices.Reserve(4);
+	auto ptr = &mVertices[dg.mVertIndex];
+	ptr->Set((v1 - ext + perp).X, (v1 - ext + perp).Y, 0, 0, 0, p); ptr++;
+	ptr->Set((v1 - ext - perp).X, (v1 - ext - perp).Y, 0, 0, 0, p); ptr++;
+	ptr->Set((v2 + ext + perp).X, (v2 + ext + perp).Y, 0, 0, 0, p); ptr++;
+	ptr->Set((v2 + ext - perp).X, (v2 + ext - perp).Y, 0, 0, 0, p);
+	dg.useTransform = true;
+	dg.transform = this->transform;
+	dg.transform.Cells[0][2] += offset.X;
+	dg.transform.Cells[1][2] += offset.Y;
+	dg.mIndexIndex = mIndices.Size();
+	dg.mIndexCount += 6;
+	AddIndices(dg.mVertIndex, 6, 0, 1, 2, 1, 3, 2);
+	AddCommand(&dg);
+#else
 	dg.mType = DrawTypeLines;
 	dg.mRenderStyle = LegacyRenderStyles[STYLE_Translucent];
 	dg.mVertCount = 2;
@@ -1053,6 +1082,7 @@ void F2DDrawer::AddLine(const DVector2& v1, const DVector2& v2, const IntRect* c
 	mVertices[dg.mVertIndex].Set(v1.X, v1.Y, 0, 0, 0, p);
 	mVertices[dg.mVertIndex+1].Set(v2.X, v2.Y, 0, 0, 0, p);
 	AddCommand(&dg);
+#endif
 }
 
 //==========================================================================
@@ -1105,6 +1135,11 @@ void F2DDrawer::AddThickLine(const DVector2& v1, const DVector2& v2, double thic
 
 void F2DDrawer::AddPixel(int x1, int y1, uint32_t color)
 {
+#ifdef __3DS__
+	// Test 96: no points on the PICA200 either: a one pixel long line (a small quad, see AddLine).
+	AddLine(DVector2(x1, y1 + 0.5), DVector2(x1 + 1, y1 + 0.5), nullptr, color, 255);
+	return;
+#endif
 	PalEntry p = (PalEntry)color;
 	p.a = 255;
 
