@@ -147,11 +147,13 @@ bool M_LoadJoystickConfig(IJoystickConfig *joy)
 
 	assert(GameConfig);
 
+#ifndef __3DS__	// 3DS: the pad is the only input, it is never loaded as disabled
 	value = GameConfig->GetValueForKey("Enabled");
 	if (value)
 	{
 		joy->SetEnabled((bool)atoi(value));
 	}
+#endif
 
 	if(joy->AllowsEnabledInBackground())
 	{

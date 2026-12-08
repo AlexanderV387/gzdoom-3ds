@@ -944,6 +944,12 @@ void FGameConfigFile::ReadCVars(uint32_t flags)
 	flags |= CVAR_ARCHIVE|CVAR_UNSETTABLE|CVAR_AUTO;
 	while (NextInSection (key, value))
 	{
+#ifdef __3DS__
+		// 3DS: the pad is the only input. These switches are out of the menu, and an ini that has
+		// them set (from an older build) must not lock the controls or the menu, so they are not read.
+		if (!stricmp(key, "use_joystick") || !stricmp(key, "m_blockcontrollers") || !stricmp(key, "m_simpleoptions"))
+			continue;
+#endif
 		cvar = FindCVar (key, NULL);
 		if (cvar == NULL)
 		{

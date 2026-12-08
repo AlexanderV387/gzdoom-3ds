@@ -373,13 +373,11 @@ OptionMenu "OptionsMenu" protected
 	Submenu "$OPTMNU_ACCESSIBILITY",	"AccessibilityOptions"
 	Submenu "$OPTMNU_DISPLAY",			"VideoOptions"
 	StaticText " "
-	Option "$OPTMNU_SIMPLEON",			"m_simpleoptions", "OnOff"
 	StaticText " "
 	SafeCommand	"$OPTMNU_DEFAULTS",		"reset2defaults"
 	SafeCommand	"$OPTMNU_RESETTOSAVED",	"reset2saved"
 	SafeCommand	"$OPTMNU_WRITEINI",		"writeini"
 
-	Command "$OPTMNU_CONSOLE",			"menuconsole"
 }
 
 // Nintendo 3DS port: what only the 3DS has. The PC-only entries (mouse, network, haptics,
@@ -470,8 +468,6 @@ OptionValue "PlayerSkin"
 OptionMenu "NewPlayerMenu" protected
 {
 	Title "$MNU_PLAYERSETUP"
-	PlayerNameField "$PLYRMNU_NAME"
-	PlayerTeamItem "$PLYRMNU_TEAM", "PlayerTeam"
 	PlayerColorItem "$PLYRMNU_PLAYERCOLOR", "PlayerColors"
 	PlayerColorSlider "$PLYRMNU_RED", 0
 	PlayerColorSlider "$PLYRMNU_GREEN", 1
@@ -731,13 +727,8 @@ OptionMenu "OtherControlsMenu" protected
 
 	StaticText ""
 	Control    "$CNTRLMNU_CHASECAM"        , "chase"
-	Control    "$CNTRLMNU_COOPSPY"         , "spynext"
-	Control    "$CNTRLMNU_COOPSPYPREV"     , "spyprev"
-	Control    "$CNTRLMNU_COOPSPYCANCEL"   , "spycancel"
 
 	StaticText ""
-	Control    "$CNTRLMNU_SCREENSHOT"      , "screenshot"
-	Control    "$OPTMNU_CONSOLE"           , "toggleconsole"
 	Control    "$CNTRLMNU_PAUSE"           , "pause"
 
 	StaticText ""
@@ -843,15 +834,6 @@ OptionMenu "MouseOptions" protected
 OptionMenu "JoystickOptionsDefaults" protected
 {
 	Title "$JOYMNU_OPTIONS"
-	Option "$JOYMNU_ENABLE", "use_joystick", "YesNo"
-	Option "$JOYMNU_NOMENU", "m_blockcontrollers", "YesNo"
-	ScaleSlider "$JOYMNU_HAPTICS", "haptics_strength", 0, 10, 1, "$OPTVAL_OFF", 0, "m_simpleoptions_view", 0, Hide
-	IfOption(Windows)
-	{
-		Option "$JOYMNU_DINPUT", "joy_dinput", "YesNo"
-		Option "$JOYMNU_XINPUT", "joy_xinput", "YesNo"
-		Option "$JOYMNU_PS2", "joy_ps2raw", "YesNo"
-	}
 	StaticText ""
 	Slider "$JOYMNU_TURNSPEED",			"cl_analog_sensitivity_yaw", 0, 2.5, 0.1
 	Slider "$JOYMNU_LOOKSPEED",			"cl_analog_sensitivity_pitch", 0, 2.5, 0.1
@@ -979,9 +961,7 @@ OptionMenu "VideoOptions" protected
 {
 	Title "$DSPLYMNU_TITLE"
 
-	Submenu "$DSPLYMNU_IMAGEADJUST",           ImageAdjustMenu,       0, false, vid_shadersupport
 	StaticText " "
-	Submenu "$GLMNU_TEXOPT",                   GLTextureGLOptions
 	Submenu "$DSPLYMNU_CULLOPT",			   "CullingOptions"
 	StaticText " "
 	Slider "$DSPLYMNU_SCREENSIZE",             screenblocks,           3.0, 12.0, 1.0, 0
@@ -1580,8 +1560,6 @@ OptionMenu "HUDOptions" protected
 	Submenu "$HUDMNU_ALTHUD",                 "AltHudOptions"
 	Submenu "$HUDMNU_MESSAGE",                "MessageOptions"
 	Submenu "$HUDMNU_FLASH",                  "FlashOptions"
-	Submenu "$DSPLYMNU_SCOREBOARD",           "ScoreboardOptions"
-	Submenu "$HUDMNU_FONTOPTIONS",            "FontOptions"
 	StaticText " "
 	Option "$HUDMNU_CROSSHAIRON",             "crosshairon", "OnOff"
 	Option "$HUDMNU_CROSSHAIR",               "crosshair", "Crosshairs"
@@ -1707,7 +1685,6 @@ OptionMenu "AltHUDOptions" protected
 	Option "$ALTHUDMNU_SHOWAMMO",				"hud_showammo", "AltHUDAmmo"
 	Option "$ALTHUDMNU_SHOWTIME",				"hud_showtime", "AltHUDTime"
 	Option "$ALTHUDMNU_TIMECOLOR",				"hud_timecolor", "TextColors"
-	Option "$ALTHUDMNU_SHOWLAG",				"hud_showlag", "AltHUDLag"
 	Option "$ALTHUDMNU_AMMOORDER",				"hud_ammo_order", "AltHUDAmmoOrder"
 	Slider "$ALTHUDMNU_AMMORED",				"hud_ammo_red", 0, 100, 1, 0, "", 0, Gray, 1.0, "$VALFORMAT_PERCENT"
 	Slider "$ALTHUDMNU_AMMOYELLOW",				"hud_ammo_yellow", 0, 100, 1, 0, "", 0, Gray, 1.0, "$VALFORMAT_PERCENT"
@@ -1805,12 +1782,9 @@ OptionMenu "MiscOptions" protected
 	//Indent 220
 	IfOption(Windows)
 	{
-		Option "$MISCMNU_MERGEKEYS", 			"k_mergekeys", "OnOff"
-		Option "$MISCMNU_WINFULLSCREENTOGGLE",	"k_allowfullscreentoggle", "OnOff"
 	}
 	IfOption(Mac)
 	{
-		Option "$MISCMNU_MACFULLSCREENTOGGLE",	"k_allowfullscreentoggle", "OnOff"
 	}
 	StaticText " "
 	Option "$MISCMNU_FVIEWBOB",            "fviewbob", "OnOff"
@@ -1824,7 +1798,6 @@ OptionMenu "MiscOptions" protected
 	Slider "$MISCMNU_QUICKSAVECOUNT",			"quicksaverotationcount", 1, 20, 1, 0
 	Option "$MISCMNU_SAVEORDER",				"save_sort_order", "SaveOrder"
 	Option "$MISCMNU_DEHLOAD",					"dehload", "dehopt"
-	Option "$MISCMNU_ENABLESCRIPTSCREENSHOTS",	"enablescriptscreenshot", "OnOff"
 	Option "$MISCMNU_SETSLOTSTRICT",			"setslotstrict", "YesNo"
 	Option "$MISCMNU_INTERSCROLL",				"nointerscrollabort", "OffOn"
 	StaticText " "
@@ -2138,7 +2111,6 @@ OptionMenu MessageOptions protected
 	Option "$MSGMNU_SHOWOBITUARIES",			"show_obituaries", "OnOff"
 	Option "$MSGMNU_SHOWSECRETS",				"cl_showsecretmessage", "OnOff"
 	Option "$MSGMNU_MESSAGELEVEL", 				"msg", "MessageLevels"
-	Option "$MSGMNU_DEVELOPER", 				"developer", "DevMessageLevels"
 	Option "$MSGMNU_CENTERMESSAGES",			"con_centernotify", "OnOff"
 	Option "$MSGMNU_PULSEMESSAGES",				"con_pulsetext", "OnOff"
 	Option "$MSGMNU_SUBTITLES",					"inter_subtitles", "OnOff"
@@ -2148,11 +2120,8 @@ OptionMenu MessageOptions protected
 	Option "$MSGMNU_ITEMPICKUP",				"msg0color", "TextColors"
 	Option "$MSGMNU_OBITUARIES",				"msg1color", "TextColors"
 	Option "$MSGMNU_CRITICALMESSAGES",			"msg2color", "TextColors"
-	Option "$MSGMNU_CHATMESSAGES",				"msg3color", "TextColors"
-	Option "$MSGMNU_TEAMMESSAGES",				"msg4color", "TextColors"
 	Option "$MSGMNU_CENTEREDMESSAGES",			"msgmidcolor", "TextColors"
 	StaticText " "
-	Option "$MSGMNU_SCREENSHOTMESSAGES",		"screenshot_quiet",	"OffOn"
 	Option "$MSGMNU_LONGSAVEMESSAGES",			"longsavemessages",	"OnOff"
 }
 
@@ -2408,11 +2377,7 @@ OptionMenu GameplayOptions protected
 	Position -35
 	Title 	"$GMPLYMNU_TITLE"
 	//Indent 222
-	Submenu "$GMPLYMNU_DEATHMATCH",				"DeathmatchOptions"
-	Submenu "$GMPLYMNU_COOPERATIVE",			"CoopOptions"
 	StaticText " "
-	Option "$GMPLYMNU_TEAMPLAY",				"teamplay",	"OnOff"
-	Slider	"$GMPLYMNU_TEAMDAMAGE",				"teamdamage", 0, 1, 0.05, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
 	StaticText " "
 	Option "$GMPLYMNU_SMARTAUTOAIM",			"sv_smartaim", "SmartAim"
 	StaticText " "
@@ -2439,13 +2404,10 @@ OptionMenu GameplayOptions protected
 	Option "$GMPLYMNU_ALLOWFOV",				"sv_nofov", "NoYes"
 	Option "$GMPLYMNU_BFGFREEAIM",				"sv_nobfgaim", "NoYes"
 	Option "$GMPLYMNU_ALLOWAUTOMAP",			"sv_noautomap", "NoYes"
-	Option "$GMPLYMNU_AUTOMAPALLIES",			"sv_noautomapallies", "NoYes"
-	Option "$GMPLYMNU_ALLOWSPYING",				"sv_disallowspying", "NoYes"
 	Option "$GMPLYMNU_CHASECAM",				"sv_chasecam", "YesNo"
 	Option "$GMPLYMNU_DONTCHECKAMMO",			"sv_dontcheckammo", "NoYes"
 	Option "$GMPLYMNU_KILLBOSSSPAWNS",			"sv_killbossmonst", "YesNo"
 	Option "$GMPLYMNU_NOCOUNTENDMONSTER",		"sv_nocountendmonst", "NoYes"
-	Option "$GMPLYMNU_ALWAYSSPAWNMULTI",		"sv_alwaysspawnmulti", "YesNo"
 	Class "GameplayMenu"
 }
 
@@ -2757,7 +2719,6 @@ OptionMenu SoundOptions protected
 	StaticText " "
 	Submenu "$SNDMNU_MODREPLAYER",      "ModReplayerOptions"
 	StaticText " "
-	Command "$SNDMNU_RESTART",          "snd_reset"
 }
 
 OptionMenu MidiDevicesMenu protected
@@ -2837,7 +2798,6 @@ OptionMenu ModReplayerOptions protected
 
 	Option "$MODMNU_REPLAYER",      "mod_preferred_player",  "ModReplayers"
 	Slider "$MODMNU_MASTERVOLUME",  "mod_dumb_mastervolume", 0.25, 4, 0.1, 1
-	Option "$ADVSNDMNU_SAMPLERATE", "mod_samplerate",        "SampleRates"
 	Option "$MODMNU_QUALITY",       "mod_interp",            "ModQuality"
 	Option "$MODMNU_VOLUMERAMPING", "mod_volramp",           "ModVolumeRamps"
 	StaticText " "
@@ -3143,7 +3103,6 @@ OptionMenu AccessibilityOptions protected
 	Tooltip "$ACCMNU_TOOLTIP_EXAMPLE"
 	Option "$ACCMNU_TOOLTIP_SCALE", "m_tooltip_small", "OffOn"
 	Tooltip "$ACCMNU_TOOLTIP_EXAMPLE"
-	Submenu "$HUDMNU_FONTOPTIONS",			"FontOptions"
 
 	StaticText ""
 	StaticText "$ACCMNU_LIGHT"
@@ -3153,8 +3112,6 @@ OptionMenu AccessibilityOptions protected
 	Tooltip "$ACCMNU_TOOLTIP_LIGHT_RADIUS"
 
 	StaticText ""
-	Slider "$ACCMNU_DOUBLECLICK_THRESHOLD", "cl_doubleclickthreshold", 100, 600, 25, 0
-	Tooltip "$ACCMNU_TOOLTIP_DOUBLECLICK_THRESHOLD"
 	Slider "$DSPLYMNU_QUAKEINTENSITY",         r_quakeintensity,       0.0, 1.0, 0.05, 0, "", 0, Gray, 100, "$VALFORMAT_PERCENT"
 
 	StaticText ""

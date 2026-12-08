@@ -497,8 +497,7 @@ class OptionMenuItemJoyConfigMenu : OptionMenuItemSubmenu
 			opt.mItems.Push(it);
 			*/
 
-			it = new("OptionMenuJoyEnable").Init("$JOYMNU_JOYENABLE", joy);
-			opt.mItems.Push(it);
+			// 3DS port: no "enable this pad" switch; the pad is the only input and turning it off locks the game.
 
 			if(joy.AllowsEnabledInBackground())
 			{

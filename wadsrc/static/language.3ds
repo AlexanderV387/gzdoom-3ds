@@ -5,3 +5,20 @@ N3DS_WIDE,3DS options menu,800px mode,Modo 800px
 N3DS_WIDE_NOTE,3DS options menu,(sharper; restart the game; no 3D),(más nítido; reinicia el juego; sin 3D)
 N3DS_CONTROLS,3DS options menu,Controls,Controles
 N3DS_ADVANCED,3DS options menu,Advanced controls,Controles avanzados
+AUTOMAPMNU_MATCHSTATUSBAR,menu text missing upstream,Match status bar size,Igualar tamaño a la barra de estado
+AUTOMAPMNU_SHOWSEENITEMS,menu text missing upstream,Show seen items,Mostrar objetos vistos
+AUTOMAPMNU_SHOWSEENMONSTERS,menu text missing upstream,Show seen monsters,Mostrar monstruos vistos
+AUTOMAPMNU_SHOWSEENCORPSES,menu text missing upstream,Show seen corpses,Mostrar cadáveres vistos
+AUTOMAPMNU_SHOWSEENFRIENDLIES,menu text missing upstream,Show seen allies,Mostrar aliados vistos
+AUTOMAPMNU_SHOWSEENDECORATIONS,menu text missing upstream,Show seen decorations,Mostrar decoración vista
+AUTOMAPMNU_THINGSPRITESSCALE,menu text missing upstream,Thing sprite scale,Escala de sprites de objetos
+DSPLYMNU_CULLOPT,menu text missing upstream,Distance culling,Recorte por distancia
+CULLMNU_TITLE,menu text missing upstream,DISTANCE CULLING,RECORTE POR DISTANCIA
+DSPLYMNU_LINECULL,menu text missing upstream,Distance culling,Recorte por distancia
+DSPLYMNU_LINECULLDIST,menu text missing upstream,Culling distance,Distancia de recorte
+DSPLYMNU_CULLFPSMIN,menu text missing upstream,Target FPS,FPS objetivo
+DSPLYMNU_CULLCOLOR,menu text missing upstream,Fog color,Color de la niebla
+DSPLYMNU_CULLSKYFOG,menu text missing upstream,Sky fog,Niebla del cielo
+CULLVAL_ON_WITHOUT_FOG,menu text missing upstream,On (no fog),Sí (sin niebla)
+CULLVAL_ON_WITH_FOG,menu text missing upstream,On (with fog),Sí (con niebla)
+CULLVAL_ON_WITH_FPS_MIN,menu text missing upstream,Keep FPS (with fog),Mantener FPS (con niebla)
