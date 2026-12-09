@@ -27,4 +27,15 @@ N3DS_HUDPOS,3DS options menu,Status bar below,Barra de estado abajo
 N3DS_ABOVEMAP,3DS options menu,Above the map,Arriba del mapa
 N3DS_BELOWMAP,3DS options menu,Below the map,Debajo del mapa
 N3DS_HUDTOP,3DS options menu,Status bar on top (classic),Barra de estado arriba (clásico)
-N3DS_HUD_NOTE,3DS options menu,(it goes below with the largest view size),(baja con la vista al tamaño máximo)
+N3DS_HUD_NOTE,3DS options menu,(the status bar goes below with screen size 11 or 12),(la barra baja con el tamaño de pantalla 11 o 12)
+N3DS_WEAPONS,3DS options menu,Weapon buttons,Botones de armas
+N3DS_WEAPSHOW,3DS options menu,Show weapon buttons,Mostrar botones de armas
+N3DS_WEAPPOS,3DS options menu,Position,Posición
+N3DS_WEAPROW,3DS options menu,Row at the bottom,Fila abajo
+N3DS_WEAPLEFT,3DS options menu,Column on the left,Columna a la izquierda
+N3DS_WEAPRIGHT,3DS options menu,Column on the right,Columna a la derecha
+N3DS_WEAPMODE,3DS options menu,Mode,Modo
+N3DS_PERSLOT,3DS options menu,Per slot,Por casilla
+N3DS_PERWEAPON,3DS options menu,Per weapon,Por arma
+N3DS_WEAPMODE_NOTE,3DS options menu,(per slot: touch again to switch weapons),(por casilla: tocar otra vez cambia de arma)
+N3DS_WEAPRESET,3DS options menu,Restore defaults,Restaurar predeterminado

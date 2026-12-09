@@ -419,13 +419,41 @@ OptionMenu "Options3DS" protected
 	Option "$N3DS_BOTTOMMAP",			"n3ds_bottommap", "OnOff"
 	Option "$N3DS_HUDPOS",				"n3ds_hudpos", "N3DSHudPos"
 	Option "$N3DS_HUDTOP",				"n3ds_hudtop", "OnOff"
+	Slider "$DSPLYMNU_SCREENSIZE",		"screenblocks", 3.0, 12.0, 1.0, 0
 	StaticText "$N3DS_HUD_NOTE"
+	StaticText " "
+	Submenu "$N3DS_WEAPONS",			"Weapons3DS"
 }
 
 OptionValue "N3DSHudPos"
 {
 	0, "$N3DS_ABOVEMAP"
 	1, "$N3DS_BELOWMAP"
+}
+
+OptionValue "N3DSWeapPos"
+{
+	0, "$N3DS_WEAPROW"
+	1, "$N3DS_WEAPLEFT"
+	2, "$N3DS_WEAPRIGHT"
+}
+
+OptionValue "N3DSWeapMode"
+{
+	0, "$N3DS_PERSLOT"
+	1, "$N3DS_PERWEAPON"
+}
+
+// Test 99: touch buttons for the weapons on the bottom screen.
+OptionMenu "Weapons3DS" protected
+{
+	Title "$N3DS_WEAPONS"
+	Option "$N3DS_WEAPSHOW",			"n3ds_weapons", "OnOff"
+	Option "$N3DS_WEAPPOS",				"n3ds_weappos", "N3DSWeapPos"
+	Option "$N3DS_WEAPMODE",			"n3ds_weapmode", "N3DSWeapMode"
+	StaticText "$N3DS_WEAPMODE_NOTE"
+	StaticText " "
+	SafeCommand "$N3DS_WEAPRESET",		"n3ds_weapreset"
 }
 
 

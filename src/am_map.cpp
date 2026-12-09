@@ -1084,7 +1084,7 @@ public:
 	void Ticker(void) override;
 	void Drawer(int bottom) override;
 #ifdef __3DS__
-	void DrawBottom3DS(bool first, int top, int height);
+	void DrawBottom3DS(bool first, int x, int y, int w, int h);
 #endif
 	void NewResolution() override;
 	void NewUIScale() override;
@@ -3643,34 +3643,21 @@ void AM_ToggleMap()
 //
 // Test 95: the 3DS bottom screen's map. A second DAutomap of its own (scale, position), so the
 // top screen's automap (togglemap) is left as it was. It always follows the player, north up,
-// zoomed with its + and - buttons (test 98); twod is the bottom screen's 320x240 drawer while it draws
+// zoomed with its + and - buttons (tests 98-99); twod is the bottom screen's 320x240 drawer while it draws
 // (C3DFrameBuffer::DrawBottom3DS).
 //
 //=============================================================================
 
 CVAR(Bool, n3ds_bottommap, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 
-#include "i_time.h"
-#include "doomstat.h"
-
 CVAR(Float, n3ds_bottomzoom, 0.2f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// the + and - buttons
-CVAR(Bool, n3ds_hudtop, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// classic: the status bar stays on top
-CVAR(Int, n3ds_hudpos, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// on the bottom screen: 0 above the map, 1 below
-EXTERN_CVAR(Int, screenblocks)
 
-// Test 98: with the largest view sizes (no status bar on top) the status bar goes to the bottom
-// screen, with the map (controles-fps.md). The top then draws no HUD (d_main.cpp).
-bool N3DS_HudOnBottom()
+void DAutomap::DrawBottom3DS(bool first, int x, int y, int w, int h)
 {
-	return gamestate == GS_LEVEL && screenblocks > 10 && !n3ds_hudtop && StatusBar != nullptr;
-}
-
-void DAutomap::DrawBottom3DS(bool first, int top, int height)
-{
-	f_x = 0;
-	f_y = top;
-	f_w = twod->GetWidth();
-	f_h = height;
+	f_x = x;
+	f_y = y;
+	f_w = w;
+	f_h = h;
 	if (first)
 	{
 		startDisplay();
@@ -3693,11 +3680,12 @@ void DAutomap::DrawBottom3DS(bool first, int top, int height)
 
 static DAutomap *Bottom3DS;
 static bool Bottom3DSStarted;
-static int ZoomY3DS = -1;	// top of the + and - buttons, -1 while they are not shown
 
 // p_setup.cpp, right after the level's own automap: a fresh bottom map for the new level.
 void AM_Bottom3DSLevelInit(FLevelLocals *Level)
 {
+	void N3DS_LevelStart();	// n3ds_bottom.cpp
+	N3DS_LevelStart();
 	if (Bottom3DS != nullptr)
 	{
 		Bottom3DS->ObjectFlags &= ~OF_Fixed;
@@ -3710,108 +3698,16 @@ void AM_Bottom3DSLevelInit(FLevelLocals *Level)
 	Bottom3DSStarted = false;
 }
 
-// - and + in the map's bottom right corner, 24x24 each.
-static void DrawZoomButtons3DS(int bottom)
+// Test 99: the map in a rectangle of the bottom screen (n3ds_bottom.cpp lays the screen out).
+bool AM_DrawBottomMap3DS(int x, int y, int w, int h)
 {
-	const int y1 = bottom - 28, y2 = bottom - 4;
-	for (int b = 0; b < 2; b++)
-	{
-		const int x1 = b ? 292 : 264, x2 = x1 + 24;
-		ClearRect(twod, x1, y1, x2, y2, -1, 0x707070);
-		ClearRect(twod, x1 + 1, y1 + 1, x2 - 1, y2 - 1, -1, 0x202020);
-		ClearRect(twod, x1 + 6, y1 + 11, x2 - 6, y1 + 13, -1, 0xffffff);
-		if (b) ClearRect(twod, x1 + 11, y1 + 6, x1 + 13, y2 - 6, -1, 0xffffff);
-	}
-	ZoomY3DS = y1;
-}
-
-// Is anything on the bottom screen? Then a touch does not turn it off (i_input.cpp).
-bool AM_BottomContent3DS()
-{
-	return gamestate == GS_LEVEL && (n3ds_bottommap || N3DS_HudOnBottom());
-}
-
-static bool HudDrawn3DS;
-
-// Called by C3DFrameBuffer::DrawBottom3DS with twod pointing at the bottom screen's 320x240 drawer.
-void AM_DrawBottom3DS()
-{
-	ZoomY3DS = -1;
-	HudDrawn3DS = false;
-	if (gamestate != GS_LEVEL) return;
-
-	const bool hud = N3DS_HudOnBottom();
-	int hudH = 0;
-	if (hud)
-	{
-		StatusBar->SetScale();	// the status bar's size on this 320x240 screen
-		hudH = clamp(twod->GetHeight() - StatusBar->GetTopOfStatusbar(), 0, 120);
-	}
-	const bool above = n3ds_hudpos == 0;
-
-	if (n3ds_bottommap && Bottom3DS != nullptr && Bottom3DS->Level == primaryLevel && players[consoleplayer].camera != nullptr)
-	{
-		const int top = above ? hudH : 0;
-		const int height = twod->GetHeight() - hudH;
-		Bottom3DS->DrawBottom3DS(!Bottom3DSStarted, top, height);
-		Bottom3DSStarted = true;
-		DrawZoomButtons3DS(top + height);
-	}
-
-	if (hud)
-	{
-		// The status bar draws itself at the bottom of the screen; to put it above the map its
-		// vertices move up. viewactive is cleared meanwhile: the crosshair belongs on top.
-		const unsigned first = twod->mVertices.Size();
-		const bool va = viewactive;
-		viewactive = false;
-		StatusBar->CallDraw(HUD_StatusBar, r_viewpoint.TicFrac);
-		viewactive = va;
-		if (above)
-		{
-			const float dy = float(-(twod->GetHeight() - hudH));
-			for (unsigned i = first; i < twod->mVertices.Size(); i++) twod->mVertices[i].y += dy;
-		}
-		HudDrawn3DS = true;
-	}
-}
-
-// After the bottom screen, with twod back on the top one: the status bar's size for the top.
-void AM_EndBottom3DS()
-{
-	if (HudDrawn3DS && StatusBar != nullptr) StatusBar->SetScale();
-}
-
-// Touches on the bottom screen's buttons (i_input.cpp, every tic). True while a button has it.
-// One tap zooms a quarter; holding it keeps zooming.
-bool AM_Touch3DS(bool down, bool held, int x, int y)
-{
-	static int dir;
-	static uint64_t next;
-	if (!held)
-	{
-		dir = 0;
+	if (!n3ds_bottommap || gamestate != GS_LEVEL || Bottom3DS == nullptr || Bottom3DS->Level != primaryLevel)
 		return false;
-	}
-	const uint64_t now = I_msTime();
-	if (down)
-	{
-		dir = 0;
-		if (ZoomY3DS >= 0 && y >= ZoomY3DS - 4 && y < ZoomY3DS + 28)
-		{
-			if (x >= 260 && x < 290) dir = -1;
-			else if (x >= 290) dir = 1;
-		}
-		if (dir == 0) return false;
-		next = now;
-	}
-	if (dir != 0 && now >= next)
-	{
-		const float z = n3ds_bottomzoom * (dir > 0 ? 1.25f : 0.8f);
-		n3ds_bottomzoom = clamp(z, 0.03f, 1.6f);
-		next = now + (down ? 400 : 150);
-	}
-	return dir != 0;
+	if (players[consoleplayer].camera == nullptr || w < 16 || h < 16)
+		return false;
+	Bottom3DS->DrawBottom3DS(!Bottom3DSStarted, x, y, w, h);
+	Bottom3DSStarted = true;
+	return true;
 }
 #endif
 
