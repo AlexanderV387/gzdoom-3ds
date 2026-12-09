@@ -4002,6 +4002,12 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 	// Load embedded Dehacked patches
 	D_LoadDehLumps(FromIWAD, iwad_info->SkipBexStringsIfLanguage ? DEH_SKIP_BEX_STRINGS_IF_LANGUAGE : 0);
 
+#ifdef __3DS__
+	// 3DS (Test 108): the patch files chosen in the picker come after the patches in the WADs,
+	// as in DSDA-Doom: a gameplay mod's .deh wins over a campaign's own.
+	D_LoadDehLumps(FromPWADs, 0);
+#endif
+
 	// [RH] Add any .deh and .bex files on the command line.
 	// If there are none, try adding any in the config file.
 	// Note that the command line overrides defaults from the config.
@@ -4023,8 +4029,10 @@ static int D_InitGame(const FIWADInfo* iwad_info, std::vector<FileSys::ResourceN
 		}
 	}
 
+#ifndef __3DS__
 	// Load embedded Dehacked patches
 	D_LoadDehLumps(FromPWADs, 0);
+#endif
 
 	// Create replacements for dehacked pickups
 	FinishDehPatch();

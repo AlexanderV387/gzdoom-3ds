@@ -3216,6 +3216,12 @@ int D_LoadDehLumps(DehLumpSource source, int flags)
 			continue;
 		}
 
+#ifdef __3DS__
+		// The picker's (DSDA-Doom's): a WAD whose own patch file was chosen too (D4V.wad and
+		// D4V.deh) skips the patch inside it.
+		bool N3DS_SkipDehLump(const char *wadPath);
+		if (N3DS_SkipDehLump(fileSystem.GetResourceFileName(filenum))) continue;
+#endif
 		int filtered_flags = flags & ~DEH_SKIP_BEX_STRINGS_IF_LANGUAGE;
 
 		if((flags & DEH_SKIP_BEX_STRINGS_IF_LANGUAGE) && FromIWAD == source)

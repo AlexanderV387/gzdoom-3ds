@@ -461,6 +461,7 @@ elseif( CMAKE_SYSTEM_NAME STREQUAL "Nintendo3DS" )
 		common/platform/3ds/widgets_3ds.cpp
 		common/platform/3ds/memory_3ds.cpp
 		common/platform/3ds/n3ds_bottom.cpp
+		common/platform/3ds/n3ds_picker.cpp
 		posix/i_steam.cpp
 		common/platform/posix/sdl/i_gui.cpp
 		common/platform/posix/sdl/i_input.cpp
