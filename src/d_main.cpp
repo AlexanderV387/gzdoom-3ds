@@ -1418,7 +1418,12 @@ void D_Display ()
 
 			if (automapactive)
 			{
+#ifdef __3DS__
+				bool N3DS_HudOnBottom();
+				if (viewheight == SCREENHEIGHT && (hud_althud || am_match_statusbar || N3DS_HudOnBottom()))
+#else
 				if (viewheight == SCREENHEIGHT && (hud_althud || am_match_statusbar))
+#endif
 				{
 					primaryLevel->automap->Drawer (viewheight);
 				}
@@ -1436,6 +1441,17 @@ void D_Display ()
 			{
 				StatusBar->RefreshViewBorder ();
 			}
+#ifdef __3DS__
+			bool N3DS_HudOnBottom();
+			if (N3DS_HudOnBottom())
+			{
+				// Test 98: the status bar is on the bottom screen (am_map.cpp); messages stay here.
+				StatusBar->DrawBottomStuff (HUD_None);
+				StatusBar->CallDraw (HUD_None, vp.TicFrac);
+				StatusBar->DrawTopStuff (HUD_None);
+			}
+			else
+#endif
 			if (hud_althud && viewheight == SCREENHEIGHT && screenblocks > 10)
 			{
 				StatusBar->DrawBottomStuff (HUD_AltHud);

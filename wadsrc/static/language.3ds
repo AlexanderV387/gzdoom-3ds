@@ -23,3 +23,8 @@ CULLVAL_ON_WITHOUT_FOG,menu text missing upstream,On (no fog),Sí (sin niebla)
 CULLVAL_ON_WITH_FOG,menu text missing upstream,On (with fog),Sí (con niebla)
 CULLVAL_ON_WITH_FPS_MIN,menu text missing upstream,Keep FPS (with fog),Mantener FPS (con niebla)
 N3DS_BOTTOMMAP,3DS options menu,Map on the bottom screen,Mapa en la pantalla de abajo
+N3DS_HUDPOS,3DS options menu,Status bar below,Barra de estado abajo
+N3DS_ABOVEMAP,3DS options menu,Above the map,Arriba del mapa
+N3DS_BELOWMAP,3DS options menu,Below the map,Debajo del mapa
+N3DS_HUDTOP,3DS options menu,Status bar on top (classic),Barra de estado arriba (clásico)
+N3DS_HUD_NOTE,3DS options menu,(it goes below with the largest view size),(baja con la vista al tamaño máximo)

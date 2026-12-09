@@ -119,7 +119,9 @@ CVAR(Bool, c3d_wide, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 bool g_c3dWide3DS = false;
 int g_c3dFbRows3DS = 400;	// the frame buffer's long side: 400, or 800 in the wide mode
 bool g_c3dBottom3DS = false;	// test 95: true while the bottom screen is drawn (320x240, never wide)
-void AM_DrawBottom3DS();	// am_map.cpp: the bottom screen's map
+void AM_DrawBottom3DS();	// am_map.cpp: the bottom screen's map and status bar
+void AM_EndBottom3DS();
+extern bool g_n3dsBottomOff;	// i_input.cpp: the bottom screen's backlight is off
 namespace C3DRenderer
 {
 
@@ -139,7 +141,7 @@ static bool StartWide3DS()
 void C3DFrameBuffer::DrawBottom3DS()
 {
 	static int frame;
-	if (!mBottom || (frame++ & 1)) return;
+	if (!mBottom || (frame++ & 1) || g_n3dsBottomOff) return;
 	static F2DDrawer bottom2d;
 	F2DDrawer *top2d = twod;
 	twod = &bottom2d;
@@ -147,6 +149,7 @@ void C3DFrameBuffer::DrawBottom3DS()
 	AM_DrawBottom3DS();
 	bottom2d.End();
 	twod = top2d;
+	AM_EndBottom3DS();
 	static bool logged;
 	if (!logged && bottom2d.mData.Size() > 0)
 	{

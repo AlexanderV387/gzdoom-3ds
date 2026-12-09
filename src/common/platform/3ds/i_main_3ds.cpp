@@ -55,8 +55,11 @@ static FILE *LogFile;
 static u64 g_StartTick;
 static aptHookCookie g_AptHookCookie;
 
+void N3DS_BottomLightApt(bool leaving);	// i_input.cpp
+
 static void N3DS_AtexitCallback()
 {
+	N3DS_BottomLightApt(true);
 	if (FILE *f = fopen(N3DS_DATA_DIR "/log.txt", "a"))
 	{
 		fputs("[EXIT] atexit callback\n", f);
@@ -73,12 +76,21 @@ static void N3DS_AptHookCallback(APT_HookType hookType, void *param)
 		case APTHOOK_ONSUSPEND:
 			N3DS_Log("[APT] suspend\n");
 			N3DS_LogFlush();
+			N3DS_BottomLightApt(true);
 			break;
 		case APTHOOK_ONRESTORE:
 			N3DS_Log("[APT] restore\n");
 			N3DS_LogFlush();
+			N3DS_BottomLightApt(false);
+			break;
+		case APTHOOK_ONSLEEP:
+			N3DS_BottomLightApt(true);
+			break;
+		case APTHOOK_ONWAKEUP:
+			N3DS_BottomLightApt(false);
 			break;
 		case APTHOOK_ONEXIT:
+			N3DS_BottomLightApt(true);
 			// Log may already be closed by main(); reopen in append mode
 			if (FILE *f = fopen(N3DS_DATA_DIR "/log.txt", "a"))
 			{

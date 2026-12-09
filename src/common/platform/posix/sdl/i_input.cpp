@@ -263,6 +263,10 @@ static void MouseRead ()
 {
 	int x, y;
 
+#ifdef __3DS__
+	return;	// no mouse: the touch screen is read in I_StartTic
+#endif
+
 	if (NativeMouse)
 	{
 		return;
@@ -304,6 +308,19 @@ void MessagePump (const SDL_Event &sev)
 	static int lastx = 0, lasty = 0;
 	int x, y;
 	event_t event = { 0,0,0,0,0,0,0 };
+
+#ifdef __3DS__
+	// Test 98: SDL turns the touch screen into a mouse (a touch was mouse button 1, which fires).
+	// The touch screen is read directly instead (I_StartTic).
+	switch (sev.type)
+	{
+	case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEMOTION: case SDL_MOUSEWHEEL:
+	case SDL_FINGERDOWN: case SDL_FINGERUP: case SDL_FINGERMOTION:
+		return;
+	default:
+		break;
+	}
+#endif
 
 	if (joykey_stop_conflict == -1 || joykey_stop_conflict == 1)
 	{
@@ -686,10 +703,64 @@ void I_GetEvent ()
 	}
 }
 
+#ifdef __3DS__
+//==========================================================================
+//
+// Test 98: the bottom screen. A touch turns its backlight off or on, unless it shows the map
+// or the status bar (then it comes back on by itself). gsp::Lcd is opened only around each
+// change: kept open, the HOME menu (which needs it) froze the console in Wolfenstein.
+//
+//==========================================================================
+
+bool g_n3dsBottomOff;
+bool AM_Touch3DS(bool down, bool held, int x, int y);
+bool AM_BottomContent3DS();
+
+static void N3DS_BottomBacklight(bool on)
+{
+	if (R_SUCCEEDED(gspLcdInit()))
+	{
+		if (on) GSPLCD_PowerOnBacklight(GSPLCD_SCREEN_BOTTOM);
+		else GSPLCD_PowerOffBacklight(GSPLCD_SCREEN_BOTTOM);
+		gspLcdExit();
+	}
+}
+
+static void N3DS_SetBottomOff(bool off)
+{
+	if (off == g_n3dsBottomOff) return;
+	N3DS_BottomBacklight(!off);
+	g_n3dsBottomOff = off;
+}
+
+// i_main_3ds.cpp: on HOME, sleep and exit the bottom screen is lit; back in the game, off again.
+void N3DS_BottomLightApt(bool leaving)
+{
+	if (g_n3dsBottomOff) N3DS_BottomBacklight(leaving);
+}
+
+static void N3DS_ReadTouch()
+{
+	static bool wasHeld;
+	const bool held = (hidKeysHeld() & KEY_TOUCH) != 0;
+	const bool down = held && !wasHeld;
+	wasHeld = held;
+	touchPosition tp = {};
+	if (held) hidTouchRead(&tp);
+
+	const bool content = AM_BottomContent3DS();
+	if (content && g_n3dsBottomOff) N3DS_SetBottomOff(false);
+	// Edges are found here: SDL scans the buttons too, so hidKeysDown can miss one.
+	if (AM_Touch3DS(down, held, tp.px, tp.py)) return;
+	if (down && !content) N3DS_SetBottomOff(!g_n3dsBottomOff);
+}
+#endif
+
 void I_StartTic ()
 {
 #ifdef __3DS__
 	hidScanInput();
+	N3DS_ReadTouch();
 #endif
 	I_CheckGUICapture ();
 	I_CheckNativeMouse ();

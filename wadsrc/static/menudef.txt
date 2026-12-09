@@ -417,6 +417,15 @@ OptionMenu "Options3DS" protected
 	StaticText "$N3DS_WIDE_NOTE"
 	StaticText " "
 	Option "$N3DS_BOTTOMMAP",			"n3ds_bottommap", "OnOff"
+	Option "$N3DS_HUDPOS",				"n3ds_hudpos", "N3DSHudPos"
+	Option "$N3DS_HUDTOP",				"n3ds_hudtop", "OnOff"
+	StaticText "$N3DS_HUD_NOTE"
+}
+
+OptionValue "N3DSHudPos"
+{
+	0, "$N3DS_ABOVEMAP"
+	1, "$N3DS_BELOWMAP"
 }
 
 
