@@ -39,3 +39,29 @@ N3DS_PERSLOT,3DS options menu,Per slot,Por casilla
 N3DS_PERWEAPON,3DS options menu,Per weapon,Por arma
 N3DS_WEAPMODE_NOTE,3DS options menu,(per slot: touch again to switch weapons),(por casilla: tocar otra vez cambia de arma)
 N3DS_WEAPRESET,3DS options menu,Restore defaults,Restaurar predeterminado
+N3DS_SEC_VIDEO,3DS options menu,Video,Video
+N3DS_SEC_BOTTOM,3DS options menu,Bottom screen,Pantalla de abajo
+N3DS_SEC_CAMERA,3DS options menu,Camera,Cámara
+N3DS_SEC_TOUCH,3DS options menu,Touch screen,Pantalla táctil
+N3DS_SEC_BUTTONS,3DS options menu,Buttons,Botones
+N3DS_BOTTOMFPS,3DS options menu,Frame counter (bottom),Contador de FPS (abajo)
+N3DS_FREELOOK,3DS options menu,Free look (up and down),Mirar libre (arriba y abajo)
+N3DS_TOUCHTURN,3DS options menu,Turn with the touch screen,Girar con la pantalla táctil
+N3DS_TOUCHSPEED,3DS options menu,Touch turning speed,Velocidad del giro táctil
+N3DS_RUNMODE,3DS options menu,Run,Correr
+N3DS_RUNHOLD,3DS options menu,Hold the button,Mantener el botón
+N3DS_RUNONCE,3DS options menu,Press once,Pulsar una vez
+N3DS_RUNPAD,3DS options menu,Circle Pad pushed,Circle Pad a fondo
+N3DS_ALWAYSRUN,3DS options menu,Always run,Correr siempre
+N3DS_RESETBINDS,3DS options menu,Restore the default buttons,Restaurar los botones
+N3DS_SEC_GYRO,3DS options menu,Gyroscope,Giroscopio
+N3DS_GYRO,3DS options menu,Aim with the gyroscope,Apuntar con el giroscopio
+N3DS_GYROSPEED,3DS options menu,Gyroscope speed,Velocidad del giroscopio
+N3DS_GYROINVX,3DS options menu,Invert left and right,Invertir izquierda y derecha
+N3DS_GYROINVY,3DS options menu,Invert up and down,Invertir arriba y abajo
+N3DS_GYRO_NOTE,3DS options menu,(Controls: a button pauses it while held),(Controles: un botón lo pausa mientras se mantiene)
+N3DS_GYROPAUSE,3DS options menu,Pause the gyroscope,Pausar el giroscopio
+N3DS_STEREO,3DS options menu,Stereo 3D (slider),3D estereoscópico (deslizador)
+N3DS_STEREO_NOTE,3DS options menu,(3D and 800px: one or the other; 3D is about half the speed),(3D y 800px: uno u otro; el 3D va a cerca de la mitad de velocidad)
+N3DS_STEREO_CONFIRM,3DS options menu,The 3D does not work with the 800px mode: it will be turned off. Continue?,El 3D no funciona con el modo 800px: se desactivará. ¿Continuar?
+N3DS_WIDE_CONFIRM,3DS options menu,The 800px mode does not work with the 3D: it will be turned off. Continue?,El modo 800px no funciona con el 3D: se desactivará. ¿Continuar?

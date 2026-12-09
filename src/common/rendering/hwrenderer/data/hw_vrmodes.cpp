@@ -68,6 +68,15 @@ static float RAD2DEG(float rad)
 const VRMode *VRMode::GetVRMode(bool toscreen)
 {
 	int mode = !toscreen || (sysCallbacks.DisableTextureFilter && sysCallbacks.DisableTextureFilter()) ? 0 : vr_mode;
+#ifdef __3DS__
+	// Test 102: the 3DS screen's own stereo, as strong as the 3D slider (c3d_framebuffer.cpp).
+	extern float g_c3dStereo3DS;
+	static VRMode vrmi_3ds = { 2, 1.f, 1.f, 1.f,{ { -.5f, 1.f },{ .5f, 1.f } } };
+	if (!toscreen || g_c3dStereo3DS <= 0) return &vrmi_mono;
+	vrmi_3ds.mEyes[0].mShiftFactor = -.5f * g_c3dStereo3DS;
+	vrmi_3ds.mEyes[1].mShiftFactor = .5f * g_c3dStereo3DS;
+	return &vrmi_3ds;
+#endif
 
 	switch (mode)
 	{

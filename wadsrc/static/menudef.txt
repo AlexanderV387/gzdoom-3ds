@@ -403,6 +403,7 @@ OptionMenu "Controls3DS" protected
 	Control    "$CNTRLMNU_JUMP"             , "+jump"
 	Control    "$CNTRLMNU_CROUCH"           , "+crouch"
 	Control    "$CNTRLMNU_ALTATTACK"        , "+altattack"
+	Control    "$N3DS_GYROPAUSE"            , "+n3ds_gyropause"
 	StaticText " "
 	Submenu "$N3DS_ADVANCED",			"CustomizeControls"
 	SafeCommand "$OPTMNU_DEFAULTS",		"resetb2defaults"
@@ -410,19 +411,52 @@ OptionMenu "Controls3DS" protected
 
 OptionMenu "Options3DS" protected
 {
+	// Test 101: the same sections as DSDA-Doom's 3DS menu.
 	Title "3DS"
 	Option "$N3DS_LANGUAGE",			"language", "Languages3DS"
-	Option "$N3DS_SHOWFPS",			"vid_fps", "OnOff"
-	Option "$N3DS_WIDE",				"c3d_wide", "OnOff"
-	StaticText "$N3DS_WIDE_NOTE"
 	StaticText " "
+	StaticText "$N3DS_SEC_VIDEO", 1
+	Exclusive3DS "$N3DS_WIDE",		"c3d_wide", "OnOff", "c3d_stereo", "$N3DS_WIDE_CONFIRM"
+	StaticText "$N3DS_WIDE_NOTE"
+	Option "$N3DS_SHOWFPS",			"vid_fps", "OnOff"
+	Exclusive3DS "$N3DS_STEREO",		"c3d_stereo", "OnOff", "c3d_wide", "$N3DS_STEREO_CONFIRM"
+	StaticText "$N3DS_STEREO_NOTE"
+	StaticText " "
+	StaticText "$N3DS_SEC_BOTTOM", 1
 	Option "$N3DS_BOTTOMMAP",			"n3ds_bottommap", "OnOff"
 	Option "$N3DS_HUDPOS",				"n3ds_hudpos", "N3DSHudPos"
 	Option "$N3DS_HUDTOP",				"n3ds_hudtop", "OnOff"
-	Slider "$DSPLYMNU_SCREENSIZE",		"screenblocks", 3.0, 12.0, 1.0, 0
-	StaticText "$N3DS_HUD_NOTE"
-	StaticText " "
+	Option "$N3DS_WEAPSHOW",			"n3ds_weapons", "OnOff"
 	Submenu "$N3DS_WEAPONS",			"Weapons3DS"
+	Option "$N3DS_BOTTOMFPS",			"n3ds_bottomfps", "OnOff"
+	StaticText " "
+	StaticText "$N3DS_SEC_CAMERA", 1
+	Option "$N3DS_FREELOOK",			"freelook", "OnOff"
+	Option "$HUDMNU_CROSSHAIR",			"crosshair", "Crosshairs"
+	StaticText " "
+	StaticText "$N3DS_SEC_TOUCH", 1
+	Option "$N3DS_TOUCHTURN",			"n3ds_touchturn", "OnOff"
+	Slider "$N3DS_TOUCHSPEED",			"n3ds_touchspeed", 1.0, 10.0, 1.0, 0
+	StaticText " "
+	StaticText "$N3DS_SEC_GYRO", 1
+	Option "$N3DS_GYRO",				"n3ds_gyro", "OnOff"
+	Slider "$N3DS_GYROSPEED",			"n3ds_gyrospeed", 1.0, 10.0, 1.0, 0
+	Option "$N3DS_GYROINVX",			"n3ds_gyroinvx", "OnOff"
+	Option "$N3DS_GYROINVY",			"n3ds_gyroinvy", "OnOff"
+	StaticText "$N3DS_GYRO_NOTE"
+	StaticText " "
+	StaticText "$N3DS_SEC_BUTTONS", 1
+	Option "$N3DS_RUNMODE",			"n3ds_runmode", "N3DSRunMode"
+	Option "$N3DS_ALWAYSRUN",			"cl_run", "OnOff"
+	Submenu "$N3DS_CONTROLS",			"Controls3DS"
+	SafeCommand "$N3DS_RESETBINDS",		"n3ds_resetbinds"
+}
+
+OptionValue "N3DSRunMode"
+{
+	0, "$N3DS_RUNHOLD"
+	1, "$N3DS_RUNONCE"
+	2, "$N3DS_RUNPAD"
 }
 
 OptionValue "N3DSHudPos"
@@ -1002,8 +1036,6 @@ OptionMenu "VideoOptions" protected
 
 	StaticText " "
 	Submenu "$DSPLYMNU_CULLOPT",			   "CullingOptions"
-	StaticText " "
-	Slider "$DSPLYMNU_SCREENSIZE",             screenblocks,           3.0, 12.0, 1.0, 0
 	StaticText " "
 	Slider "$DSPLYMNU_FOV",                    fov,                    75.0, 120.0, 0.1, 1, "", 0, Gray, 1.0, "$VALFORMAT_DEGREES"
 	StaticText " "

@@ -119,9 +119,25 @@ CVAR(Bool, c3d_wide, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 bool g_c3dWide3DS = false;
 int g_c3dFbRows3DS = 400;	// the frame buffer's long side: 400, or 800 in the wide mode
 bool g_c3dBottom3DS = false;	// test 95: true while the bottom screen is drawn (320x240, never wide)
+
+// Test 102: stereo 3D with the slider. The scene is drawn once per eye (VRMode, hw_vrmodes.cpp),
+// the right eye into a target of its own; the 2D (HUD, menus) is the same in both. Not in the
+// 800px mode (the screen cannot do both). Each eye costs a whole scene: about half the speed.
+// Test 103: off by default; it and the 800px mode turn each other off in the menu (Exclusive3DS).
+CVAR(Bool, c3d_stereo, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+float g_c3dStereo3DS = 0;
 void AM_DrawBottom3DS();	// am_map.cpp: the bottom screen's map and status bar
 void AM_EndBottom3DS();
+void N3DS_FrameTick3DS();	// n3ds_bottom.cpp: the bottom screen's frame counter
 extern bool g_n3dsBottomOff;	// i_input.cpp: the bottom screen's backlight is off
+
+// Test 101: no tearing. citro3d asks for the new picture as soon as the GPU is done
+// (gfxScreenSwapBuffers), and the screen takes it at its next vblank; until then the other
+// buffer is still on the screen. Copying a newer frame into it before that vblank (frames under
+// 16.7 ms, vsync off) shows half of each picture: the occasional flicker of the bottom screen's
+// status bar and of the top HUD. These are the vblank counts when the last swaps were asked for.
+CVAR(Bool, c3d_tearfree, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+static u32 TopSwapMark3DS, BottomSwapMark3DS;
 namespace C3DRenderer
 {
 
@@ -140,8 +156,19 @@ static bool StartWide3DS()
 // it meanwhile) and the render state is told it is on the 320x240 screen (g_c3dBottom3DS).
 void C3DFrameBuffer::DrawBottom3DS()
 {
-	static int frame;
-	if (!mBottom || (frame++ & 1) || g_n3dsBottomOff) return;
+	static bool drewLast;
+	N3DS_FrameTick3DS();
+	if (!mBottom || g_n3dsBottomOff) return;
+	// At most every other frame (30 a second are enough there), and never before the screen took
+	// the last picture (test 101): the previous frame's GPU work, and with it its swap, is done.
+	if (drewLast)
+	{
+		drewLast = false;
+		BottomSwapMark3DS = C3D_FrameCounter(1);
+		return;
+	}
+	if (c3d_tearfree && C3D_FrameCounter(1) == BottomSwapMark3DS) return;
+	drewLast = true;
 	static F2DDrawer bottom2d;
 	F2DDrawer *top2d = twod;
 	twod = &bottom2d;
@@ -177,12 +204,50 @@ void C3DFrameBuffer::DrawBottom3DS()
 	TheRenderState->ResetDeviceState();
 }
 
+// Test 102: at the start of every frame. The slider and the settings decide whether this frame
+// is stereo; the right eye's target is made the first time it is needed.
+void C3DFrameBuffer::StartStereo3DS()
+{
+	mRightEye = mStereoFrame = false;
+	const float slider = osGet3DSliderState();
+	bool want = c3d_stereo && !g_c3dWide3DS && slider > 0.01f;
+	static bool failed;
+	if (want && mTopRight == nullptr && !failed)
+	{
+		mTopRight = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+		if (mTopRight != nullptr) C3D_RenderTargetSetOutput(mTopRight, GFX_TOP, GFX_RIGHT, DISPLAY_TRANSFER_FLAGS);
+		failed = mTopRight == nullptr;
+		N3DS_Log(failed ? "[3D] no memory for the right eye\n" : "[3D] right eye ready\n");
+	}
+	want = want && mTopRight != nullptr;
+	g_c3dStereo3DS = want ? slider : 0.f;
+	if (gfxIs3D() != want) gfxSet3D(want);
+}
+
+void C3DFrameBuffer::FirstEye()
+{
+	mRightEye = false;
+}
+
+// The engine's eye loop (RenderViewpoint): after the left eye, the right one.
+void C3DFrameBuffer::NextEye(int eyecount)
+{
+	if (mTopRight == nullptr || mFrameBlocked || !mFrameStarted) return;
+	ClearIfPending();
+	mRightEye = true;
+	mStereoFrame = true;
+	C3D_RenderTargetClear(mTopRight, C3D_CLEAR_ALL, 0x000000ff, 0);
+	C3D_FrameDrawOn(mTopRight);
+	TheRenderState->ResetDeviceState();
+}
+
 bool C3DFrameBuffer::ApplyWide3DS()
 {
 	if (c3d_wide == g_c3dWide3DS) return false;
 	C3D_RenderTargetDelete(mTop);
 	g_c3dWide3DS = c3d_wide;
 	g_c3dFbRows3DS = g_c3dWide3DS ? 800 : 400;
+	if (g_c3dWide3DS) gfxSet3D(false);	// test 102: the wide mode cannot be stereo
 	gfxSetWide(g_c3dWide3DS);
 	mTop = C3D_RenderTargetCreate(240, g_c3dFbRows3DS, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
 	C3D_RenderTargetSetOutput(mTop, GFX_TOP, GFX_LEFT, DISPLAY_TRANSFER_FLAGS);
@@ -234,6 +299,7 @@ C3DFrameBuffer::~C3DFrameBuffer()
 #endif
 	C3D_RenderTargetDelete(mTop);
 	if (mBottom) C3D_RenderTargetDelete(mBottom);
+	if (mTopRight) C3D_RenderTargetDelete(mTopRight);
 #ifdef __3DS__
 	N3DS_Log("[EXIT] FB ~after C3D_RenderTargetDelete"); N3DS_LogFlush();
 #endif
@@ -365,7 +431,9 @@ void C3DFrameBuffer::ScreenBegin()
 		return;
 	}
 	RunDeferredFrees();
+	TopSwapMark3DS = C3D_FrameCounter(0);	// the last frame's swap has been asked for (test 101)
 	mClearPending = true;	// cleared by the first draw (ClearIfPending)
+	StartStereo3DS();
 	C3D_FrameDrawOn(mTop);
 	mFrameStarted = true;
 
@@ -688,13 +756,30 @@ void C3DFrameBuffer::Update()
 	if (Diag::Triangle) { ClearIfPending(); DrawTestTriangle(); }
 	else
 	{
+		if (mStereoFrame && !mFrameBlocked)
+		{
+			// Test 102: the right eye gets the same 2D first; the left one is drawn on last.
+			mRightEye = true;
+			C3D_FrameDrawOn(mTopRight);
+			TheRenderState->ResetDeviceState();
+			::Draw2D(twod, *TheRenderState);
+			mRightEye = false;
+			C3D_FrameDrawOn(mTop);
+			TheRenderState->ResetDeviceState();
+		}
 		Draw2D();	// everything 2D still pending (menus, HUD, console, title)
 	}
+	mStereoFrame = false;
 	twod->Clear();
 	DrawBottom3DS();	// test 95
 #ifdef __3DS__
 	Diag::TimingBegin(Diag::TC_FrameEnd);
 #endif
+	// Test 101: the top screen's last picture must be on the screen before this one is copied
+	// over the other buffer. Faster than 60 frames a second this waits for the vblank (the
+	// screen shows no more than 60); slower frames never wait, unlike vsync.
+	// With vsync on, C3D_FrameBegin has waited already.
+	if (c3d_tearfree && !vid_vsync && !gameloop_abort && C3D_FrameCounter(0) == TopSwapMark3DS) gspWaitForVBlank0();
 	C3D_FrameEnd(0);
 #ifdef __3DS__
 	Diag::TimingEnd(Diag::TC_FrameEnd);

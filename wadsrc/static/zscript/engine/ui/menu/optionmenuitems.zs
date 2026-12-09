@@ -1785,3 +1785,60 @@ class OptionMenuItemFlagOption : OptionMenuItemOption
 		}
 	}
 }
+
+//=============================================================================
+//
+// Nintendo 3DS port (test 103): an on/off option that cannot be on together with another one
+// (stereo 3D and the 800px mode). Turning it on while the other is on asks first; yes turns the
+// other one off.
+//
+//=============================================================================
+
+class OptionMenuItemExclusive3DS : OptionMenuItemOption
+{
+	CVar mOther;
+	String mPrompt;
+	int mPending;
+
+	OptionMenuItemExclusive3DS Init(String label, Name command, Name values, Name other, String prompt)
+	{
+		Super.Init(label, command, values);
+		mOther = CVar.FindCVar(other);
+		mPrompt = prompt;
+		mPending = -1;
+		return self;
+	}
+
+	override void SetSelection(int Selection)
+	{
+		if (mPending < 0 && OptionValues.GetValue(mValues, Selection) != 0 && mOther != null && mOther.GetInt() != 0)
+		{
+			mPending = Selection;
+			String msg = String.Format("%s%s%s\n\n%s", TEXTCOLOR_WHITE, StringTable.Localize(mLabel), TEXTCOLOR_NORMAL, StringTable.Localize(mPrompt));
+			Menu.StartMessage(msg, 0);
+			return;
+		}
+		Super.SetSelection(Selection);
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (mkey == Menu.MKEY_MBYes)
+		{
+			if (mPending >= 0)
+			{
+				mOther.SetInt(0);
+				let sel = mPending;
+				mPending = -1;
+				Super.SetSelection(sel);
+			}
+			return true;
+		}
+		if (mkey == Menu.MKEY_MBNo)
+		{
+			mPending = -1;
+			return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+}

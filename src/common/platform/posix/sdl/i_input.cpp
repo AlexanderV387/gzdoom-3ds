@@ -30,6 +30,7 @@
 #ifdef __3DS__
 #include <3ds.h>
 #include "platform_3ds.h"
+#include <math.h>
 #endif
 
 #include "basics.h"
@@ -739,6 +740,74 @@ void N3DS_BottomLightApt(bool leaving)
 	if (g_n3dsBottomOff) N3DS_BottomBacklight(leaving);
 }
 
+// n3ds_bottom.cpp, running with the Circle Pad pushed: how far it is (its squared length).
+int N3DS_CirclePad2()
+{
+	circlePosition pad;
+	hidCircleRead(&pad);
+	return pad.dx * pad.dx + pad.dy * pad.dy;
+}
+
+// Test 102: aiming with the gyroscope. Read here (libctru); n3ds_bottom.cpp decides when and
+// how much. Switched on only while it is wanted: it costs power.
+bool N3DS_GyroWanted();
+void N3DS_GyroTurn(float yawDps, float pitchDps, float dt);
+
+static void N3DS_ReadGyro()
+{
+	static bool enabled, failed;
+	static float dpsPerRaw;
+	static u64 last;
+	const bool want = N3DS_GyroWanted() && !failed;
+	if (want != enabled)
+	{
+		if (want && R_SUCCEEDED(HIDUSER_EnableGyroscope()))
+		{
+			float coef = 0;
+			if (R_FAILED(HIDUSER_GetGyroscopeRawToDpsCoefficient(&coef)) || coef <= 0) coef = 14.375f;
+			// The coefficient is given as raw units per degree a second (about 14.4).
+			dpsPerRaw = coef > 1 ? 1 / coef : coef;
+			enabled = true;
+			last = 0;
+			char buf[96];
+			snprintf(buf, sizeof(buf), "[GYRO] on, coefficient %f\n", coef);
+			N3DS_Log(buf);
+		}
+		else if (want)
+		{
+			failed = true;
+			N3DS_Log("[GYRO] could not be switched on\n");
+		}
+		else
+		{
+			HIDUSER_DisableGyroscope();
+			enabled = false;
+		}
+	}
+	if (!enabled) return;
+	const u64 now = svcGetSystemTick();
+	const float dt = last != 0 ? float(now - last) / SYSCLOCK_ARM11 : 0.f;
+	last = now;
+	if (dt <= 0 || dt > 0.1f) return;
+	angularRate r;
+	hidGyroRead(&r);
+	const float x = r.x * dpsPerRaw, y = r.y * dpsPerRaw, z = r.z * dpsPerRaw;
+
+	// Diagnostic: the first quick movements. Test 103 showed libctru's names are off: x is the
+	// tilt up and down, y the steering-wheel turn, z the turn left and right.
+	static int logged;
+	static u64 lastLog;
+	if (logged < 16 && (fabsf(x) > 90 || fabsf(y) > 90 || fabsf(z) > 90) && now - lastLog > SYSCLOCK_ARM11 / 4)
+	{
+		logged++;
+		lastLog = now;
+		char buf[96];
+		snprintf(buf, sizeof(buf), "[GYRO] x=%.0f y=%.0f z=%.0f deg/s\n", x, y, z);
+		N3DS_Log(buf);
+	}
+	N3DS_GyroTurn(z, x, dt);	// test 104: pitch from x (y was the steering wheel)
+}
+
 static void N3DS_ReadTouch()
 {
 	static bool wasHeld;
@@ -761,6 +830,7 @@ void I_StartTic ()
 #ifdef __3DS__
 	hidScanInput();
 	N3DS_ReadTouch();
+	N3DS_ReadGyro();
 #endif
 	I_CheckGUICapture ();
 	I_CheckNativeMouse ();

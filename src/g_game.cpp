@@ -641,6 +641,9 @@ ADD_STAT (digital)
 // or reads it from the demo buffer.
 // If recording a demo, write it out
 //
+#ifdef __3DS__
+bool N3DS_Running(bool runButton, bool moving);	// n3ds_bottom.cpp
+#endif
 void G_BuildTiccmd (usercmd_t *cmd)
 {
 	usercmd_t *base;
@@ -652,7 +655,14 @@ void G_BuildTiccmd (usercmd_t *cmd)
 	buttonMap.GetAxes();
 
 	strafe = buttonMap.ButtonDown(Button_Strafe);
+#ifdef __3DS__
+	// 3DS: the run button held, pressed once, or the Circle Pad pushed (OPTIONS -> 3DS).
+	speed = N3DS_Running(buttonMap.ButtonDown(Button_Speed),
+		buttonMap.ButtonDown(Button_Forward) || buttonMap.ButtonDown(Button_Back) ||
+		buttonMap.ButtonDown(Button_MoveLeft) || buttonMap.ButtonDown(Button_MoveRight)) ^ (int)cl_run;
+#else
 	speed = buttonMap.ButtonDown(Button_Speed) ^ (int)cl_run;
+#endif
 
 	// buttons
 	if (buttonMap.ButtonDown(Button_Attack))     cmd->buttons |= BT_ATTACK;

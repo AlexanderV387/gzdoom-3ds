@@ -26,6 +26,7 @@ class FTexture;
 
 extern bool g_c3dWide3DS;
 extern bool g_c3dBottom3DS;	// test 95: drawing the bottom screen (320x240)
+extern float g_c3dStereo3DS;	// test 102: the 3D slider for this frame (0: no stereo)
 extern int g_c3dFbRows3DS;
 
 namespace C3DRenderer
@@ -123,6 +124,7 @@ public:
 	int GetHeight() const { return mStagingH; }
 
 	bool BindOrCreate(FTexture *tex, int texunit, int clampmode, int translation, int flags);
+	void WriteMipmaps(TArray<uint32_t> &level, int w, int h);	// test 104
 	C3D_Tex *GetTex() { return mCreated ? &mTex : nullptr; }
 
 	void SetIsScreenCopy(bool isScreenCopy) { mIsScreenCopy = isScreenCopy; }
@@ -232,7 +234,9 @@ public:
 	bool RenderTextureIsFlipped() const override { return false; }
 
 	void ScreenBegin();	// starts the citro3d frame if needed
-	C3D_RenderTarget *Target() { return g_c3dBottom3DS ? mBottom : mTop; }
+	C3D_RenderTarget *Target() { return g_c3dBottom3DS ? mBottom : mRightEye ? mTopRight : mTop; }
+	void FirstEye() override;
+	void NextEye(int eyecount) override;
 	bool IsFrameBlocked() const { return mFrameBlocked; }	// no citro3d frame this time
 	// Test 88: the frame is cleared at its first draw, not when it starts. A frame that only
 	// sets state (a level load, texture uploads) keeps the last image, so the melt's start
@@ -243,6 +247,10 @@ public:
 private:
 	C3D_RenderTarget *mTop = nullptr;
 	C3D_RenderTarget *mBottom = nullptr;	// test 95
+	C3D_RenderTarget *mTopRight = nullptr;	// test 102: the right eye (stereo 3D)
+	bool mRightEye = false;	// drawing the right eye
+	bool mStereoFrame = false;	// this frame drew the right eye
+	void StartStereo3DS();
 	bool mFrameStarted = false;
 	bool mFrameBlocked = false;
 };

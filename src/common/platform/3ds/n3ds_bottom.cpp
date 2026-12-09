@@ -9,6 +9,8 @@
 #include <ctype.h>
 #include <stdio.h>
 
+#include "c_bind.h"
+#include "c_console.h"
 #include "c_cvars.h"
 #include "cmdlib.h"
 #include "c_dispatch.h"
@@ -31,7 +33,11 @@
 EXTERN_CVAR(Int, screenblocks)
 EXTERN_CVAR(Bool, n3ds_bottommap)
 EXTERN_CVAR(Float, n3ds_bottomzoom)
+EXTERN_CVAR(Bool, freelook)
+int N3DS_CirclePad2();	// i_input.cpp
+void N3DS_Log(const char *text);	// platform_3ds.h
 extern bool GUICapture;
+extern int paused;
 bool AM_DrawBottomMap3DS(int x, int y, int w, int h);	// am_map.cpp
 
 CVAR(Bool, n3ds_hudtop, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// classic: the status bar stays on top
@@ -40,6 +46,38 @@ CVAR(Bool, n3ds_weapons, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// weapon butt
 CVAR(Int, n3ds_weappos, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// 0 row at the bottom, 1 column left, 2 column right
 CVAR(Int, n3ds_weapmode, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// 0 one button per slot, 1 one per weapon
 CVAR(Int, n3ds_cfgver, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// one-time changes to older configurations
+
+// Test 101, as in DSDA-Doom: turning with the touch screen, how to run, and a frame counter.
+CVAR(Bool, n3ds_touchturn, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CUSTOM_CVAR(Int, n3ds_touchspeed, 4, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+{
+	if (self < 1) self = 1;
+	else if (self > 10) self = 10;
+}
+CVAR(Int, n3ds_runmode, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// 0 hold the button, 1 press once, 2 Circle Pad pushed
+CVAR(Bool, n3ds_bottomfps, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// frame counter on the bottom screen
+
+// Test 102: aiming with the gyroscope (off by default; a button held pauses it).
+CVAR(Bool, n3ds_gyro, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CUSTOM_CVAR(Int, n3ds_gyrospeed, 4, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+{
+	if (self < 1) self = 1;
+	else if (self > 10) self = 10;
+}
+CVAR(Bool, n3ds_gyroinvx, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, n3ds_gyroinvy, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+static bool GyroPaused;
+static void Cmd_GyroPauseOn(FCommandLine &, int) { GyroPaused = true; }
+static void Cmd_GyroPauseOff(FCommandLine &, int) { GyroPaused = false; }
+static FConsoleCommand GyroPauseOnRef("+n3ds_gyropause", Cmd_GyroPauseOn);
+static FConsoleCommand GyroPauseOffRef("-n3ds_gyropause", Cmd_GyroPauseOff);
+
+// "Restore the default buttons": every binding back to the engine's defaults.
+CCMD(n3ds_resetbinds)
+{
+	C_UnbindAll();
+	AddCommandString("binddefaults");
+}
 
 CCMD(n3ds_weapreset)
 {
@@ -117,6 +155,76 @@ static void DrawText5x7(int x, int y, const char *text, int scale, uint32_t colo
 
 //==========================================================================
 //
+// Running (G_BuildTiccmd): while the button is held; pressed once, until the player stops after
+// moving; or also with the Circle Pad pushed to its edge. The same as DSDA-Doom.
+//
+//==========================================================================
+
+bool N3DS_Running(bool runButton, bool moving)
+{
+	static bool wasHeld, toggled, hasMoved;
+	const bool pressed = runButton && !wasHeld;
+	wasHeld = runButton;
+	const int pad2 = N3DS_CirclePad2();
+	switch (n3ds_runmode)
+	{
+	case 1:
+		moving = moving || pad2 >= 30 * 30;
+		if (pressed)
+		{
+			toggled = !toggled;
+			hasMoved = false;
+		}
+		if (toggled && moving) hasMoved = true;
+		else if (toggled && hasMoved && !moving) toggled = false;	// stopping stops running
+		return toggled;
+	case 2:
+		return runButton || pad2 >= 140 * 140;
+	default:
+		return runButton;
+	}
+}
+
+//==========================================================================
+//
+// Frame counter (top right of the bottom screen): frames per second in white and, in yellow,
+// the slowest frame of that second in milliseconds. Counted every frame
+// (C3DFrameBuffer::DrawBottom3DS), shown on the frames that draw the bottom screen.
+//
+//==========================================================================
+
+static int CounterFps, CounterWorst;
+
+void N3DS_FrameTick3DS()
+{
+	static uint64_t start, last;
+	static int frames, worst;
+	const uint64_t now = I_msTime();
+	if (start == 0) start = last = now;
+	worst = std::max(worst, int(now - last));
+	last = now;
+	frames++;
+	if (now - start >= 1000)
+	{
+		CounterFps = int((frames * 1000 + (now - start) / 2) / (now - start));
+		CounterWorst = worst;
+		frames = worst = 0;
+		start = now;
+	}
+}
+
+static void DrawFrameCounter()
+{
+	char buf[16];
+	FillRect(320 - 94, 2, 92, 14, UI_Black);
+	snprintf(buf, sizeof(buf), "%d", std::min(CounterFps, 999));
+	DrawText5x7(320 - 91, 4, buf, 2, UI_White);
+	snprintf(buf, sizeof(buf), "%d", std::min(CounterWorst, 999));
+	DrawText5x7(320 - 46, 4, buf, 2, 0xffe060);
+}
+
+//==========================================================================
+//
 // Status bar: with the largest view sizes (no status bar on top) it goes to the bottom screen,
 // with the map; the top then draws no HUD (d_main.cpp).
 //
@@ -124,7 +232,16 @@ static void DrawText5x7(int x, int y, const char *text, int scale, uint32_t colo
 
 bool N3DS_HudOnBottom()
 {
-	return gamestate == GS_LEVEL && screenblocks > 10 && !n3ds_hudtop && StatusBar != nullptr;
+	return gamestate == GS_LEVEL && !n3ds_hudtop && StatusBar != nullptr;
+}
+
+// Test 102: no screen sizes on the 3DS. The view fills the top screen and the status bar is on the
+// bottom one (size 11), or the classic status bar on top (size 10). Kept so every tic: the size
+// keys (- and =, also on the on-screen keyboard) would change it.
+static void KeepScreenSize()
+{
+	const int want = n3ds_hudtop ? 10 : 11;
+	if (screenblocks != want) screenblocks = want;
 }
 
 // p_setup.cpp (through am_map.cpp), at every level start.
@@ -132,11 +249,8 @@ void N3DS_LevelStart()
 {
 	// Test 99: the status bar moves to the bottom screen only with the largest view sizes, and
 	// configurations from before had the default size (10, status bar on top). Once: 11.
-	if (n3ds_cfgver < 1)
-	{
-		if (screenblocks == 10) screenblocks = 11;
-		n3ds_cfgver = 1;
-	}
+	if (n3ds_cfgver < 1) n3ds_cfgver = 1;
+	KeepScreenSize();
 }
 
 //==========================================================================
@@ -451,10 +565,48 @@ static bool NearButton(const Rect3DS &r, int x, int y)
 
 // Called every tic, also while the bottom screen is off: it opens the keyboard for text entry.
 // Is anything on the bottom screen? Then a touch does not turn it off (i_input.cpp).
+// Test 104 diagnostic: the status bar sometimes shows a stretched red and yellow shape over the
+// armor (test 103 video). Every status bar quad is checked against its picture's size: one far
+// bigger, or with texture coordinates out of range, is logged. Nothing logged while the shape
+// shows means the 2D data is right and the GPU draws something else.
+static void CheckHudQuads(unsigned firstVertex, int hudH)
+{
+	static int logged;
+	if (logged >= 20 || hudH <= 0) return;
+	const float scale = hudH / 32.f;	// the status bar is 32 high
+	for (auto &cmd : twod->mData)
+	{
+		if (cmd.mVertIndex < (int)firstVertex || cmd.mTexture == nullptr || cmd.mType != F2DDrawer::DrawTypeTriangles || (cmd.mVertCount & 3) != 0)
+			continue;
+		const float tw = cmd.mTexture->GetDisplayWidth() * scale, th = cmd.mTexture->GetDisplayHeight() * scale;
+		for (int q = 0; q < cmd.mVertCount; q += 4)
+		{
+			const auto *v = &twod->mVertices[cmd.mVertIndex + q];
+			float x1 = v[0].x, x2 = v[0].x, y1 = v[0].y, y2 = v[0].y, u1 = v[0].u, u2 = v[0].u, v1 = v[0].v, v2 = v[0].v;
+			for (int k = 1; k < 4; k++)
+			{
+				x1 = std::min(x1, v[k].x); x2 = std::max(x2, v[k].x);
+				y1 = std::min(y1, v[k].y); y2 = std::max(y2, v[k].y);
+				u1 = std::min(u1, v[k].u); u2 = std::max(u2, v[k].u);
+				v1 = std::min(v1, v[k].v); v2 = std::max(v2, v[k].v);
+			}
+			const bool big = x2 - x1 > tw * 1.6f + 3 || y2 - y1 > th * 1.6f + 3;
+			const bool uv = u1 < -0.05f || u2 > 1.05f || v1 < -0.05f || v2 > 1.05f;
+			if (!big && !uv) continue;
+			char buf[200];
+			snprintf(buf, sizeof(buf), "[HUDQ] %s %.0fx%.0f at %.0f,%.0f-%.0f,%.0f uv %.2f-%.2f,%.2f-%.2f\n",
+				cmd.mTexture->GetName().GetChars(), tw, th, x1, y1, x2, y2, u1, u2, v1, v2);
+			N3DS_Log(buf);
+			if (++logged >= 20) return;
+		}
+	}
+}
+
 bool AM_BottomContent3DS()
 {
+	KeepScreenSize();
 	CheckTextEntry();
-	return KbOpen || (gamestate == GS_LEVEL && (n3ds_bottommap || N3DS_HudOnBottom() || n3ds_weapons));
+	return KbOpen || n3ds_bottomfps || (gamestate == GS_LEVEL && (n3ds_bottommap || N3DS_HudOnBottom() || n3ds_weapons));
 }
 
 // C3DFrameBuffer::DrawBottom3DS, with twod pointing at the bottom screen's 320x240 drawer.
@@ -466,6 +618,8 @@ void AM_DrawBottom3DS()
 	if (KbOpen)
 	{
 		DrawKeyboard();
+		if (n3ds_bottomfps) DrawFrameCounter();
+		for (auto &cmd : twod->mData) cmd.mFlags &= ~F2DDrawer::DTF_Scissor;
 		return;
 	}
 
@@ -501,7 +655,8 @@ void AM_DrawBottom3DS()
 		}
 		DrawWeapons();
 
-		if (AM_DrawBottomMap3DS(left, top, right - left, bottom - top))
+		// As in DSDA-Doom, no map where there is no room for its three buttons.
+		if (bottom - top >= 3 * BUTTON_SIZE + 16 && AM_DrawBottomMap3DS(left, top, right - left, bottom - top))
 			DrawZoomButtons(left + 4, bottom);
 	}
 	DrawKeyboardButton(left + 4, top + 4);
@@ -519,7 +674,9 @@ void AM_DrawBottom3DS()
 		if (dy != 0)
 			for (unsigned i = first; i < twod->mVertices.Size(); i++) twod->mVertices[i].y += dy;
 		HudDrawn = true;
+		CheckHudQuads(first, hudH);
 	}
+	if (n3ds_bottomfps) DrawFrameCounter();
 
 	// Test 100: no clipping rectangles here. The 2D renderer turns them into screen coordinates
 	// with the top screen's size (ScreenToWindowX/Y); in the 800px mode the status bar's
@@ -533,11 +690,60 @@ void AM_EndBottom3DS()
 	if (HudDrawn && StatusBar != nullptr) StatusBar->SetScale();
 }
 
+// Touch turning (DSDA-Doom): only in the game itself, as a mouse would.
+static bool TouchTurnAllowed()
+{
+	return n3ds_touchturn && gamestate == GS_LEVEL && menuactive == MENU_Off && !automapactive &&
+		ConsoleState == c_up && !paused;
+}
+
+// A slide of one pixel turns as a mouse moving 1.6 * speed (speed 4: half a turn across the
+// screen). Up and down look only with free look.
+static void TouchTurn(int dx, int dy)
+{
+	const float k = 1.6f * n3ds_touchspeed;
+	event_t ev = {};
+	ev.type = EV_Mouse;
+	ev.x = dx * k;
+	ev.y = freelook ? -dy * k : 0.f;
+	if (ev.x != 0 || ev.y != 0) D_PostEvent(&ev);
+}
+
+// The gyroscope (i_input.cpp, every frame): degrees a second around the console's vertical
+// axis (turning) and its left-right axis (looking up and down, with free look). Speed 4 turns
+// the view twice as far as the console. A small dead zone hides the sensor's drift.
+bool N3DS_GyroWanted()
+{
+	return n3ds_gyro && gamestate == GS_LEVEL;
+}
+
+void N3DS_GyroTurn(float yawDps, float pitchDps, float dt)
+{
+	static float yawLeft, pitchLeft;
+	if (GyroPaused || gamestate != GS_LEVEL || menuactive != MENU_Off || automapactive ||
+		ConsoleState != c_up || paused)
+	{
+		yawLeft = pitchLeft = 0;
+		return;
+	}
+	const float deadZone = 2.f;
+	auto dead = [=](float v) { return fabsf(v) <= deadZone ? 0.f : v - copysignf(deadZone, v); };
+	const float k = 0.5f * n3ds_gyrospeed * dt * (65536.f / 360.f);	// to 1/65536 turns
+	yawLeft += dead(yawDps) * k * (n3ds_gyroinvx ? -1 : 1);
+	pitchLeft += dead(pitchDps) * k * (n3ds_gyroinvy ? -1 : 1);
+	const int yaw = int(yawLeft), pitch = int(pitchLeft);
+	yawLeft -= yaw;
+	pitchLeft -= pitch;
+	if (yaw != 0) G_AddViewAngle(-yaw, true);	// turning the console left turns left
+	if (pitch != 0 && freelook) G_AddViewPitch(pitch, true);
+}
+
 // Touches (i_input.cpp, every tic). True while the bottom screen's controls have it.
 bool AM_Touch3DS(bool down, bool held, int x, int y)
 {
 	static int zoomDir;
-	static bool mine;
+	static bool mine, turning;
+	static int lastX, lastY;
 	static uint64_t next;
 	if (KbOpen)
 	{
@@ -548,13 +754,14 @@ bool AM_Touch3DS(bool down, bool held, int x, int y)
 	if (!held)
 	{
 		zoomDir = 0;
+		turning = false;
 		const bool was = mine;
 		mine = false;
 		return was;
 	}
 	if (down)
 	{
-		mine = false;
+		mine = turning = false;
 		zoomDir = 0;
 		if (KbButtonShown && NearButton(KbButton, x, y))
 		{
@@ -580,6 +787,15 @@ bool AM_Touch3DS(bool down, bool held, int x, int y)
 				}
 			}
 		}
+		if (!mine && TouchTurnAllowed()) turning = mine = true;
+		lastX = x;
+		lastY = y;
+	}
+	else if (turning)
+	{
+		if (TouchTurnAllowed()) TouchTurn(x - lastX, y - lastY);
+		lastX = x;
+		lastY = y;
 	}
 	if (zoomDir != 0)
 	{

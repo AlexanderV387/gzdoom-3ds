@@ -20,7 +20,6 @@
 extern int g_wipeDiagOrient3DS;
 
 #ifdef __3DS__
-EXTERN_CVAR(Float, c3d_depthbias)
 EXTERN_CVAR(Int, c3d_wipeorient)
 #endif
 
@@ -752,9 +751,13 @@ bool C3DRenderState::Apply(int dt)
 #ifdef __3DS__
 	if (mBias.mChanged)
 	{
-		C3D_DepthMap(true, -1.0f, mBias.mUnits * c3d_depthbias);
-		static bool logged = false;
-		if (!logged) { Printf(PRINT_LOG, "c3d_depthbias used: %f\n", *c3d_depthbias); logged = true; }
+		// The PICA200's depth is -z/w, about near/distance. A fixed offset
+		// (glPolygonOffset style) is worth hundreds of map units far away, so
+		// decals and sprites showed through walls. Scale the depth instead:
+		// it pulls the surface toward the eye by a fixed share of its
+		// distance (0.4%) and leaves its screen position unchanged.
+		const float pull = mBias.mUnits < 0 ? 0.004f : mBias.mUnits > 0 ? -0.004f : 0.f;
+		C3D_DepthMap(true, -(1.0f + pull), 0.0f);
 		mBias.mChanged = false;
 	}
 #endif
