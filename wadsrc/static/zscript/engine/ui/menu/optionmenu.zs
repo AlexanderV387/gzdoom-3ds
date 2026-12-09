@@ -147,6 +147,8 @@ class OptionMenu : Menu
 			}
 		}
 
+		Reflow3DS();
+
 		if (mDesc.mSelectedItem == -1)
 		{
 			mDesc.mSelectedItem = FirstSelectable();
@@ -877,8 +879,66 @@ class OptionMenu : Menu
 
 	virtual int GetIndent()
 	{
-		int indent = max(0, (mDesc.mIndent + 40) - CleanWidth_1 / 2);
-		return screen.GetWidth() / 2 + indent * CleanXfac_1;
+		// Test 105 (3DS): the label/value split at the middle of the screen; Reflow3DS keeps
+		// the labels inside their half.
+		return screen.GetWidth() / 2;
+	}
+
+	//=============================================================================
+	//
+	// Test 105 (3DS): on a 400 pixel screen, labels too long for their half go on to
+	// more lines above their item, and notes too long for the screen on to more lines.
+	//
+	//=============================================================================
+
+	int mReflowItems, mReflowWidth;
+
+	void Insert3DS(int at, OptionMenuItem item)
+	{
+		mDesc.mItems.Insert(at, item);
+		if (mDesc.mSelectedItem >= at) mDesc.mSelectedItem++;
+		if (mDesc.mScrollTop > at) mDesc.mScrollTop++;
+	}
+
+	void Reflow3DS()
+	{
+		mReflowWidth = screen.GetWidth();
+		let fnt = OptionFont();
+		int labelRoom = (screen.GetWidth() / 2) / CleanXfac_1 - 8;
+		int textRoom = screen.GetWidth() / CleanXfac_1 - 16;
+		for (int i = 0; i < mDesc.mItems.Size(); i++)
+		{
+			let item = mDesc.mItems[i];
+			bool text = item.GetClass() == 'OptionMenuItemStaticText';
+			if (!text && (!item.Selectable() || item.mCentered)) continue;
+			String label = StringTable.Localize(item.mLabel);
+			int room = text && item.mCentered ? textRoom : labelRoom;
+			if (label.Length() == 0 || fnt.StringWidth(label) <= room) continue;
+			BrokenLines lines = fnt.BreakLines(label, room);
+			int n = lines.Count();
+			if (n < 2) continue;
+			if (text)
+			{
+				item.mLabel = lines.StringAt(0);
+				for (int k = 1; k < n; k++)
+				{
+					let more = new("OptionMenuItemStaticText").InitDirect(lines.StringAt(k), OptionMenuItemStaticText(item).mColor);
+					more.mCentered = item.mCentered;
+					more.mGrayCheck = item.mGrayCheck;
+					more.mGrayCheckVal = item.mGrayCheckVal;
+					more.mGrayCheckMode = item.mGrayCheckMode;
+					Insert3DS(i + k, more);
+				}
+			}
+			else
+			{
+				item.mLabel = lines.StringAt(n - 1);
+				for (int k = 0; k < n - 1; k++)
+					Insert3DS(i + k, new("OptionMenuItemLabelLine3DS").Init(lines.StringAt(k), item));
+			}
+			i += n - 1;
+		}
+		mReflowItems = mDesc.mItems.Size();
 	}
 
 	//=============================================================================
@@ -908,6 +968,7 @@ class OptionMenu : Menu
 	//=============================================================================
 	override void Drawer ()
 	{
+		if (mDesc.mItems.Size() != mReflowItems || screen.GetWidth() != mReflowWidth) Reflow3DS();
 
 		int lastVisible;
 		bool drawCanScrollDown;

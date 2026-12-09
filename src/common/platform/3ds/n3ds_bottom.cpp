@@ -65,7 +65,7 @@ CUSTOM_CVAR(Int, n3ds_gyrospeed, 4, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 	else if (self > 10) self = 10;
 }
 CVAR(Bool, n3ds_gyroinvx, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
-CVAR(Bool, n3ds_gyroinvy, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, n3ds_gyroinvy, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 static bool GyroPaused;
 static void Cmd_GyroPauseOn(FCommandLine &, int) { GyroPaused = true; }
 static void Cmd_GyroPauseOff(FCommandLine &, int) { GyroPaused = false; }
@@ -590,9 +590,18 @@ static void CheckHudQuads(unsigned firstVertex, int hudH)
 				u1 = std::min(u1, v[k].u); u2 = std::max(u2, v[k].u);
 				v1 = std::min(v1, v[k].v); v2 = std::max(v2, v[k].v);
 			}
-			const bool big = x2 - x1 > tw * 1.6f + 3 || y2 - y1 > th * 1.6f + 3;
-			const bool uv = u1 < -0.05f || u2 > 1.05f || v1 < -0.05f || v2 > 1.05f;
+			// Test 105: a fill that repeats its texture (the border's flat: uv past 1) is no
+			// fault; a stretched quad is one, or one whose uv start below 0. Each texture once.
+			const bool tiled = u2 - u1 > 1.05f || v2 - v1 > 1.05f;
+			const bool big = !tiled && (x2 - x1 > tw * 1.6f + 3 || y2 - y1 > th * 1.6f + 3);
+			const bool uv = u1 < -0.05f || v1 < -0.05f;
 			if (!big && !uv) continue;
+			static TArray<FString> seen;
+			const FString name = cmd.mTexture->GetName();
+			bool again = false;
+			for (auto &n : seen) if (n.Compare(name) == 0) again = true;
+			if (again) continue;
+			seen.Push(name);
 			char buf[200];
 			snprintf(buf, sizeof(buf), "[HUDQ] %s %.0fx%.0f at %.0f,%.0f-%.0f,%.0f uv %.2f-%.2f,%.2f-%.2f\n",
 				cmd.mTexture->GetName().GetChars(), tw, th, x1, y1, x2, y2, u1, u2, v1, v2);

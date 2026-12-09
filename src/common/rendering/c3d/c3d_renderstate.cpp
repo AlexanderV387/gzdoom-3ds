@@ -21,6 +21,7 @@ extern int g_wipeDiagOrient3DS;
 
 #ifdef __3DS__
 EXTERN_CVAR(Int, c3d_wipeorient)
+CVAR(Float, c3d_decalbias, 0.0045f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 #endif
 
 namespace C3DRenderer
@@ -756,8 +757,12 @@ bool C3DRenderState::Apply(int dt)
 		// decals and sprites showed through walls. Scale the depth instead:
 		// it pulls the surface toward the eye by a fixed share of its
 		// distance (0.4%) and leaves its screen position unchanged.
+		// Test 105: the scale alone hid the bullet holes on the console (the GPU's depth is
+		// coarser than its math: test 59 needed an offset above 0.002). A smaller fixed
+		// offset than before (0.0064) comes on top: c3d_decalbias, tunable from the console.
 		const float pull = mBias.mUnits < 0 ? 0.004f : mBias.mUnits > 0 ? -0.004f : 0.f;
-		C3D_DepthMap(true, -(1.0f + pull), 0.0f);
+		const float offset = -std::clamp(mBias.mUnits / 128.f, -1.f, 1.f) * c3d_decalbias;
+		C3D_DepthMap(true, -(1.0f + pull), offset);
 		mBias.mChanged = false;
 	}
 #endif

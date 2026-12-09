@@ -86,7 +86,19 @@ class OptionMenuItem : MenuItemBase
 
 	protected void drawValue(int indent, int y, int color, String text, bool grayed = false, bool localize = true)
 	{
-		Menu.DrawOptionText(indent + CursorSpace(), y, color, text, grayed, localize);
+		// Test 105 (3DS): a value too long for the right half is squeezed, not cut.
+		int x = indent + CursorSpace();
+		String shown = localize ? Stringtable.Localize(text) : text;
+		int room = screen.GetWidth() - x - 4 * CleanXfac_1;
+		int w = Menu.OptionWidth(shown, false) * CleanXfac_1;
+		if (w <= room || room <= 0)
+		{
+			Menu.DrawOptionText(x, y, color, text, grayed, localize);
+			return;
+		}
+		int overlay = grayed? Color(96,48,0,0) : 0;
+		screen.DrawText(Menu.OptionFont(), color, x, y, shown, DTA_CleanNoMove_1, true, DTA_ColorOverlay, overlay,
+			DTA_Localize, false, DTA_ScaleX, double(room) / w);
 	}
 
 	int CursorSpace()
@@ -722,6 +734,42 @@ class OptionMenuItemMapControl : OptionMenuItemControlBase
 //
 //
 //=============================================================================
+
+//=============================================================================
+//
+// Test 105 (3DS): the first lines of a label too long for its half of the screen
+// (OptionMenu.Reflow3DS), drawn like the item's own label and hidden with it.
+//
+//=============================================================================
+
+class OptionMenuItemLabelLine3DS : OptionMenuItem
+{
+	OptionMenuItem mOwner;
+
+	OptionMenuItemLabelLine3DS Init(String label, OptionMenuItem owner)
+	{
+		Super.Init(label, 'None');
+		mOwner = owner;
+		return self;
+	}
+
+	override bool Visible()
+	{
+		return mOwner.Visible();
+	}
+
+	override bool Selectable()
+	{
+		return false;
+	}
+
+	override int Draw(OptionMenuDescriptor desc, int y, int indent, bool selected)
+	{
+		bool sel = desc.mSelectedItem >= 0 && desc.mSelectedItem < desc.mItems.Size() && desc.mItems[desc.mSelectedItem] == mOwner;
+		drawLabel(indent, y, sel ? OptionMenuSettings.mFontColorSelection : OptionMenuSettings.mFontColor, mOwner.IsGrayed());
+		return -1;
+	}
+}
 
 class OptionMenuItemStaticText : OptionMenuItem
 {
