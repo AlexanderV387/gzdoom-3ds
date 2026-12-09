@@ -137,6 +137,10 @@ void N3DS_LogFlush()
 	fsync(fileno(LogFile));
 }
 
+static bool PickerSpanish;
+static bool PickerShown;	// only then do quitting, crashes and errors go back to it
+#define PICKER_T(es, en) (PickerSpanish ? (es) : (en))
+
 void N3DS_FatalError(const char *message)
 {
 	if (LogFile)
@@ -150,11 +154,47 @@ void N3DS_FatalError(const char *message)
 		fclose(f);
 	}
 
-	// The system's error dialog, then back to the HOME Menu.
-	errorConf err;
-	errorInit(&err, ERROR_TEXT_WORD_WRAP, CFG_LANGUAGE_EN);
-	errorText(&err, message);
-	errorDisp(&err);
+	if (LogFile)
+	{
+		fflush(LogFile);
+		fsync(fileno(LogFile));
+	}
+
+	// Test 107: the error on the top screen until START, as DSDA-Doom. The system's error
+	// dialog (errorDisp, an applet the HOME Menu starts) brought the HOME Menu down
+	// (svcBreak in "menu", Luma's screen) after a failed start with mods.
+	N3DS_BottomLightApt(true);
+	u16 width, height;
+	if (gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &width, &height) == nullptr) gfxInitDefault();
+	for (int i = 0; i < 3; i++) gspWaitForVBlank();	// the GPU's last copies to the screens first
+	gfxSet3D(false);
+	gfxSetWide(false);
+	consoleInit(GFX_TOP, nullptr);
+
+	// The message without the engine's color codes, as much as fits on the screen.
+	FString shown;
+	for (const char *c = message ? message : ""; *c && shown.Len() < 1000; c++)
+	{
+		if (*c == 0x1c)
+		{
+			c++;
+			if (*c == '[') while (c[1] && *c != ']') c++;
+			if (!*c) break;
+		}
+		else if (*c != '\r') shown += *c;
+	}
+	const bool installed = !envIsHomebrew() && PickerShown;
+	printf("\x1b[2J\n  \x1b[31m%s 3DS: %s\x1b[0m\n\n%s\n\n  %s\n  %s\n", GAMENAME, PICKER_T("error", "error"), shown.GetChars(),
+		PICKER_T("(tambien en log.txt y fatal.log)", "(also in log.txt and fatal.log)"),
+		installed ? PICKER_T("START: volver al selector", "START: back to the picker") : PICKER_T("START: salir", "START: exit"));
+	fflush(stdout);
+	while (!aptShouldClose())
+	{
+		hidScanInput();
+		if (hidKeysDown() & KEY_START) break;
+		gspWaitForVBlank();
+	}
+	if (!aptShouldClose() && installed) aptSetChainloaderToSelf();
 	exit(1);
 }
 
@@ -188,9 +228,6 @@ struct N3DSMod
 	long long size = 0;
 };
 
-static bool PickerSpanish;
-static bool PickerShown;	// only then do quitting and crashes go back to it
-#define PICKER_T(es, en) (PickerSpanish ? (es) : (en))
 static const int PickerRows = 16;
 static const long long PickerWarnBytes = 40ll << 20;	// more than this, and big maps may not fit
 
