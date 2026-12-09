@@ -54,23 +54,65 @@ struct Rect3DS
 	bool Has(int x, int y) const { return x >= x1 && x < x2 && y >= y1 && y < y2; }
 };
 
-static void Box(const Rect3DS &r, uint32_t border, uint32_t fill)
+// The same look as the other ports' bottom screens (DSDA-Doom's n3ds_dsda.c): black, dark,
+// gray and white, filled rectangles and a 5x7 font.
+enum : uint32_t { UI_Black = 0x000000, UI_Dark = 0x303030, UI_Gray = 0x808080, UI_White = 0xffffff };
+
+static void FillRect(int x, int y, int w, int h, uint32_t color)
 {
-	ClearRect(twod, r.x1, r.y1, r.x2, r.y2, -1, border);
-	ClearRect(twod, r.x1 + 1, r.y1 + 1, r.x2 - 1, r.y2 - 1, -1, fill);
+	if (w > 0 && h > 0) ClearRect(twod, x, y, x + w, y + h, -1, color);
 }
 
-// A label centered in a rectangle, made smaller if it does not fit.
-static void Label(const Rect3DS &r, const char *text, int color = CR_UNTRANSLATED)
+// 5x7 letters: the rows' 5 low bits, the leftmost pixel the highest.
+static const struct { char ch; uint8_t rows[7]; } Font5x7[] =
 {
-	FFont *font = NewConsoleFont;
-	if (font == nullptr) return;
-	const double w = font->StringWidth(text), h = font->GetHeight();
-	double sc = 1.0;
-	if (w > r.x2 - r.x1 - 4) sc = (r.x2 - r.x1 - 4) / w;
-	if (h * sc > r.y2 - r.y1 - 2) sc = (r.y2 - r.y1 - 2) / h;
-	DrawText(twod, font, color, (r.x1 + r.x2 - w * sc) / 2, (r.y1 + r.y2 - h * sc) / 2, text,
-		DTA_ScaleX, sc, DTA_ScaleY, sc, TAG_DONE);
+	{'0', {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}}, {'1', {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}},
+	{'2', {0x0E,0x11,0x01,0x02,0x04,0x08,0x1F}}, {'3', {0x1F,0x02,0x04,0x02,0x01,0x11,0x0E}},
+	{'4', {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}}, {'5', {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}},
+	{'6', {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}}, {'7', {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}},
+	{'8', {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}}, {'9', {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}},
+	{'A', {0x0E,0x11,0x11,0x11,0x1F,0x11,0x11}}, {'B', {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}},
+	{'C', {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}}, {'D', {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}},
+	{'E', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}}, {'F', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}},
+	{'G', {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}}, {'H', {0x11,0x11,0x11,0x1F,0x11,0x11,0x11}},
+	{'I', {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}}, {'J', {0x07,0x02,0x02,0x02,0x02,0x12,0x0C}},
+	{'K', {0x11,0x12,0x14,0x18,0x14,0x12,0x11}}, {'L', {0x10,0x10,0x10,0x10,0x10,0x10,0x1F}},
+	{'M', {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}}, {'N', {0x11,0x11,0x19,0x15,0x13,0x11,0x11}},
+	{'O', {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}}, {'P', {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}},
+	{'Q', {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}}, {'R', {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}},
+	{'S', {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}}, {'T', {0x1F,0x04,0x04,0x04,0x04,0x04,0x04}},
+	{'U', {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}}, {'V', {0x11,0x11,0x11,0x11,0x11,0x0A,0x04}},
+	{'W', {0x11,0x11,0x11,0x15,0x15,0x15,0x0A}}, {'X', {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}},
+	{'Y', {0x11,0x11,0x11,0x0A,0x04,0x04,0x04}}, {'Z', {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}},
+	{'-', {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}}, {'.', {0x00,0x00,0x00,0x00,0x00,0x0C,0x0C}},
+	{'_', {0x00,0x00,0x00,0x00,0x00,0x00,0x1F}},
+};
+
+// One character; each row's runs of pixels are one rectangle.
+static void DrawChar5x7(int x, int y, char ch, int scale, uint32_t color)
+{
+	for (auto &glyph : Font5x7)
+	{
+		if (glyph.ch != ch) continue;
+		for (int row = 0; row < 7; row++)
+		{
+			for (int col = 0; col < 5; )
+			{
+				if (!(glyph.rows[row] & (0x10 >> col))) { col++; continue; }
+				int end = col;
+				while (end < 5 && (glyph.rows[row] & (0x10 >> end))) end++;
+				FillRect(x + col * scale, y + row * scale, (end - col) * scale, scale, color);
+				col = end;
+			}
+		}
+		return;
+	}
+}
+
+static void DrawText5x7(int x, int y, const char *text, int scale, uint32_t color)
+{
+	for (; *text != '\0'; text++, x += 6 * scale)
+		DrawChar5x7(x, y, *text, scale, color);
 }
 
 //==========================================================================
@@ -99,282 +141,148 @@ void N3DS_LevelStart()
 
 //==========================================================================
 //
-// On-screen keyboard: keys arrive like a PC keyboard's, so cheats and debug keys work.
-// HOLD keeps the keys you touch pressed (for combinations); CLOSE hides it.
+// On-screen keyboard, as in DSDA-Doom: each key reaches the game as a PC key press (names,
+// cheats, the console). It opens when the game asks for text and with the map's keyboard button.
 //
 //==========================================================================
 
-enum { K_Normal, K_Shift, K_Ctrl, K_Alt, K_Hold, K_Close };
+enum { KEY_W = 28, KEY_H = 30, KEY_PITCH_X = 31, KEY_PITCH_Y = 34, KEYS_X = 6, KEYS_Y = 50 };
 
-struct Key3DS
+struct VKey3DS
 {
-	const char *label;
-	uint8_t dik;
-	char ch, shch;	// the character, without and with shift
+	int x, y, w;	// in keys
+	uint8_t dik;	// 0: close
+	char ch;		// the character, 0 for none
 	int gui;		// GUI key code (menus), 0: the character's
-	int halves;		// width in half keys (28 per row)
-	int kind;
+	const char *label;
 };
 
-static const Key3DS Row0[] = {
-	{ "Esc", DIK_ESCAPE, 0, 0, GK_ESCAPE, 4, K_Normal },
-	{ "F1", DIK_F1, 0, 0, GK_F1, 2, K_Normal }, { "F2", DIK_F2, 0, 0, GK_F2, 2, K_Normal },
-	{ "F3", DIK_F3, 0, 0, GK_F3, 2, K_Normal }, { "F4", DIK_F4, 0, 0, GK_F4, 2, K_Normal },
-	{ "F5", DIK_F5, 0, 0, GK_F5, 2, K_Normal }, { "F6", DIK_F6, 0, 0, GK_F6, 2, K_Normal },
-	{ "F7", DIK_F7, 0, 0, GK_F7, 2, K_Normal }, { "F8", DIK_F8, 0, 0, GK_F8, 2, K_Normal },
-	{ "F9", DIK_F9, 0, 0, GK_F9, 2, K_Normal }, { "F10", DIK_F10, 0, 0, GK_F10, 2, K_Normal },
-	{ "F11", DIK_F11, 0, 0, GK_F11, 2, K_Normal }, { "F12", DIK_F12, 0, 0, GK_F12, 2, K_Normal },
-};
-static const Key3DS Row1[] = {
-	{ "`", DIK_GRAVE, '`', '~', 0, 2, K_Normal },
-	{ "1", DIK_1, '1', '!', 0, 2, K_Normal }, { "2", DIK_2, '2', '@', 0, 2, K_Normal },
-	{ "3", DIK_3, '3', '#', 0, 2, K_Normal }, { "4", DIK_4, '4', '$', 0, 2, K_Normal },
-	{ "5", DIK_5, '5', '%', 0, 2, K_Normal }, { "6", DIK_6, '6', '^', 0, 2, K_Normal },
-	{ "7", DIK_7, '7', '&', 0, 2, K_Normal }, { "8", DIK_8, '8', '*', 0, 2, K_Normal },
-	{ "9", DIK_9, '9', '(', 0, 2, K_Normal }, { "0", DIK_0, '0', ')', 0, 2, K_Normal },
-	{ "-", DIK_MINUS, '-', '_', 0, 2, K_Normal }, { "=", DIK_EQUALS, '=', '+', 0, 2, K_Normal },
-	{ "<-", DIK_BACK, 0, 0, GK_BACKSPACE, 2, K_Normal },
-};
-static const Key3DS Row2[] = {
-	{ "Tab", DIK_TAB, 0, 0, GK_TAB, 2, K_Normal },
-	{ "Q", DIK_Q, 'q', 'Q', 0, 2, K_Normal }, { "W", DIK_W, 'w', 'W', 0, 2, K_Normal },
-	{ "E", DIK_E, 'e', 'E', 0, 2, K_Normal }, { "R", DIK_R, 'r', 'R', 0, 2, K_Normal },
-	{ "T", DIK_T, 't', 'T', 0, 2, K_Normal }, { "Y", DIK_Y, 'y', 'Y', 0, 2, K_Normal },
-	{ "U", DIK_U, 'u', 'U', 0, 2, K_Normal }, { "I", DIK_I, 'i', 'I', 0, 2, K_Normal },
-	{ "O", DIK_O, 'o', 'O', 0, 2, K_Normal }, { "P", DIK_P, 'p', 'P', 0, 2, K_Normal },
-	{ "[", DIK_LBRACKET, '[', '{', 0, 2, K_Normal }, { "]", DIK_RBRACKET, ']', '}', 0, 2, K_Normal },
-	{ "\\", DIK_BACKSLASH, '\\', '|', 0, 2, K_Normal },
-};
-static const Key3DS Row3[] = {
-	{ "Ctrl", DIK_LCONTROL, 0, 0, 0, 3, K_Ctrl },
-	{ "A", DIK_A, 'a', 'A', 0, 2, K_Normal }, { "S", DIK_S, 's', 'S', 0, 2, K_Normal },
-	{ "D", DIK_D, 'd', 'D', 0, 2, K_Normal }, { "F", DIK_F, 'f', 'F', 0, 2, K_Normal },
-	{ "G", DIK_G, 'g', 'G', 0, 2, K_Normal }, { "H", DIK_H, 'h', 'H', 0, 2, K_Normal },
-	{ "J", DIK_J, 'j', 'J', 0, 2, K_Normal }, { "K", DIK_K, 'k', 'K', 0, 2, K_Normal },
-	{ "L", DIK_L, 'l', 'L', 0, 2, K_Normal },
-	{ ";", DIK_SEMICOLON, ';', ':', 0, 2, K_Normal }, { "'", DIK_APOSTROPHE, '\'', '"', 0, 2, K_Normal },
-	{ "Enter", DIK_RETURN, 0, 0, GK_RETURN, 3, K_Normal },
-};
-static const Key3DS Row4[] = {
-	{ "Shift", DIK_LSHIFT, 0, 0, 0, 4, K_Shift },
-	{ "Z", DIK_Z, 'z', 'Z', 0, 2, K_Normal }, { "X", DIK_X, 'x', 'X', 0, 2, K_Normal },
-	{ "C", DIK_C, 'c', 'C', 0, 2, K_Normal }, { "V", DIK_V, 'v', 'V', 0, 2, K_Normal },
-	{ "B", DIK_B, 'b', 'B', 0, 2, K_Normal }, { "N", DIK_N, 'n', 'N', 0, 2, K_Normal },
-	{ "M", DIK_M, 'm', 'M', 0, 2, K_Normal },
-	{ ",", DIK_COMMA, ',', '<', 0, 2, K_Normal }, { ".", DIK_PERIOD, '.', '>', 0, 2, K_Normal },
-	{ "/", DIK_SLASH, '/', '?', 0, 2, K_Normal },
-	{ "Shift", DIK_LSHIFT, 0, 0, 0, 4, K_Shift },
-};
-static const Key3DS Row5[] = {
-	{ "HOLD", 0, 0, 0, 0, 4, K_Hold },
-	{ "Alt", DIK_LMENU, 0, 0, 0, 3, K_Alt },
-	{ "Space", DIK_SPACE, ' ', ' ', 0, 9, K_Normal },
-	{ "<", DIK_LEFT, 0, 0, GK_LEFT, 2, K_Normal }, { "^", DIK_UP, 0, 0, GK_UP, 2, K_Normal },
-	{ "v", DIK_DOWN, 0, 0, GK_DOWN, 2, K_Normal }, { ">", DIK_RIGHT, 0, 0, GK_RIGHT, 2, K_Normal },
-	{ "CLOSE", 0, 0, 0, 0, 4, K_Close },
-};
+static TArray<VKey3DS> VKeys;
+static int PressedKey = -1;	// being touched, drawn lit
+static bool KbOpen, KbAuto;
 
-struct KeyRow3DS { const Key3DS *keys; int count; };
-static const KeyRow3DS KeyRows[] = {
-	{ Row0, countof(Row0) }, { Row1, countof(Row1) }, { Row2, countof(Row2) },
-	{ Row3, countof(Row3) }, { Row4, countof(Row4) }, { Row5, countof(Row5) },
-};
-static const int NumKeyRows = countof(KeyRows);
-
-static Rect3DS KeyRect(int row, int index)
+static void SetUpKeys()
 {
-	int halves = 0;
-	for (int i = 0; i < index; i++) halves += KeyRows[row].keys[i].halves;
+	static const char *const rows[] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM." };
+	static const uint8_t diks[4][10] = {
+		{ DIK_1, DIK_2, DIK_3, DIK_4, DIK_5, DIK_6, DIK_7, DIK_8, DIK_9, DIK_0 },
+		{ DIK_Q, DIK_W, DIK_E, DIK_R, DIK_T, DIK_Y, DIK_U, DIK_I, DIK_O, DIK_P },
+		{ DIK_A, DIK_S, DIK_D, DIK_F, DIK_G, DIK_H, DIK_J, DIK_K, DIK_L, DIK_MINUS },
+		{ DIK_Z, DIK_X, DIK_C, DIK_V, DIK_B, DIK_N, DIK_M, DIK_PERIOD, 0, 0 },
+	};
+	static char labels[40][2];
+	int n = 0;
+	for (int row = 0; row < 4; row++)
+	{
+		for (int i = 0; rows[row][i] != '\0'; i++, n++)
+		{
+			labels[n][0] = rows[row][i];
+			VKeys.Push({ i, row, 1, diks[row][i], rows[row][i], 0, labels[n] });
+		}
+	}
+	VKeys.Push({ 8, 3, 2, DIK_BACK, 0, GK_BACKSPACE, "DEL" });
+	VKeys.Push({ 0, 4, 3, 0, 0, 0, "CLOSE" });
+	VKeys.Push({ 3, 4, 4, DIK_SPACE, ' ', 0, "SPACE" });
+	VKeys.Push({ 7, 4, 3, DIK_RETURN, 0, GK_RETURN, "ENTER" });
+}
+
+static Rect3DS VKeyRect(const VKey3DS &k)
+{
 	Rect3DS r;
-	r.x1 = halves * 320 / 28;
-	r.x2 = (halves + KeyRows[row].keys[index].halves) * 320 / 28;
-	r.y1 = row * 40;
-	r.y2 = r.y1 + 40;
+	r.x1 = KEYS_X + k.x * KEY_PITCH_X;
+	r.y1 = KEYS_Y + k.y * KEY_PITCH_Y;
+	r.x2 = r.x1 + k.w * KEY_PITCH_X - (KEY_PITCH_X - KEY_W);
+	r.y2 = r.y1 + KEY_H;
 	return r;
 }
 
-static bool KbOpen, KbAuto, KbHold;
-static bool KbShift, KbCtrl, KbAlt;
-static const Key3DS *KbTouched;	// the key under the finger (without HOLD)
-static TArray<const Key3DS *> KbHeld;	// keys kept pressed by HOLD
-
-static int Mods()
-{
-	return (KbShift ? GKM_SHIFT : 0) | (KbCtrl ? GKM_CTRL : 0) | (KbAlt ? GKM_ALT : 0);
-}
-
-// The same events the SDL keyboard sends (i_input.cpp).
-static void PostKey(const Key3DS *k, bool down)
+// A press and its release, the same events the SDL keyboard sends (i_input.cpp).
+static void PostKey(const VKey3DS &k)
 {
 	event_t ev = {};
 	if (!GUICapture)
 	{
-		if (k->dik == 0) return;
-		ev.type = down ? EV_KeyDown : EV_KeyUp;
-		ev.data1 = k->dik;
-		ev.data2 = (uint8_t)k->ch;
-		ev.data3 = Mods();
+		ev.type = EV_KeyDown;
+		ev.data1 = k.dik;
+		ev.data2 = (uint8_t)tolower((uint8_t)k.ch);
+		D_PostEvent(&ev);
+		ev.type = EV_KeyUp;
 		D_PostEvent(&ev);
 		return;
 	}
 	ev.type = EV_GUI_Event;
-	ev.subtype = down ? EV_GUI_KeyDown : EV_GUI_KeyUp;
-	ev.data1 = k->gui ? k->gui : toupper((uint8_t)k->ch);
-	ev.data3 = Mods();
-	if (ev.data1 != 0) D_PostEvent(&ev);
-	if (down && k->ch != 0)
+	ev.subtype = EV_GUI_KeyDown;
+	ev.data1 = k.gui ? k.gui : toupper((uint8_t)k.ch);
+	D_PostEvent(&ev);
+	if (k.ch != 0)
 	{
 		event_t ch = {};
 		ch.type = EV_GUI_Event;
 		ch.subtype = EV_GUI_Char;
-		ch.data1 = (uint8_t)(KbShift ? k->shch : k->ch);
-		ch.data2 = KbAlt;
+		ch.data1 = (uint8_t)k.ch;	// as it is shown: capitals
 		D_PostEvent(&ch);
 	}
-}
-
-static const Key3DS ShiftKey = { "Shift", DIK_LSHIFT, 0, 0, 0, 0, K_Shift };
-static const Key3DS CtrlKey = { "Ctrl", DIK_LCONTROL, 0, 0, 0, 0, K_Ctrl };
-static const Key3DS AltKey = { "Alt", DIK_LMENU, 0, 0, 0, 0, K_Alt };
-
-static void SetModifier(bool &flag, const Key3DS &key, bool on)
-{
-	if (flag == on) return;
-	if (on) { flag = true; PostKey(&key, true); }
-	else { PostKey(&key, false); flag = false; }
-}
-
-static void ReleaseModifiers()
-{
-	SetModifier(KbShift, ShiftKey, false);
-	SetModifier(KbCtrl, CtrlKey, false);
-	SetModifier(KbAlt, AltKey, false);
-}
-
-static void ReleaseAllKeys()
-{
-	if (KbTouched) { PostKey(KbTouched, false); KbTouched = nullptr; }
-	for (auto k : KbHeld) PostKey(k, false);
-	KbHeld.Clear();
-	ReleaseModifiers();
-}
-
-static void OpenKeyboard(bool automatic)
-{
-	KbOpen = true;
-	KbAuto = automatic;
-}
-
-static void CloseKeyboard()
-{
-	ReleaseAllKeys();
-	KbOpen = KbAuto = KbHold = false;
-}
-
-static void KeyboardDown(int x, int y)
-{
-	const int row = y / 40;
-	if (row < 0 || row >= NumKeyRows) return;
-	const Key3DS *k = nullptr;
-	for (int i = 0; i < KeyRows[row].count; i++)
-	{
-		if (KeyRect(row, i).Has(x, y)) { k = &KeyRows[row].keys[i]; break; }
-	}
-	if (k == nullptr) return;
-
-	switch (k->kind)
-	{
-	case K_Close: CloseKeyboard(); return;
-	case K_Hold:
-		KbHold = !KbHold;
-		if (!KbHold) ReleaseAllKeys();
-		return;
-	case K_Shift: SetModifier(KbShift, ShiftKey, !KbShift); return;
-	case K_Ctrl: SetModifier(KbCtrl, CtrlKey, !KbCtrl); return;
-	case K_Alt: SetModifier(KbAlt, AltKey, !KbAlt); return;
-	default: break;
-	}
-
-	if (KbHold)
-	{
-		for (unsigned i = 0; i < KbHeld.Size(); i++)
-		{
-			if (KbHeld[i] == k)
-			{
-				PostKey(k, false);
-				KbHeld.Delete(i);
-				return;
-			}
-		}
-		PostKey(k, true);
-		KbHeld.Push(k);
-		return;
-	}
-	PostKey(k, true);
-	KbTouched = k;
-}
-
-static void KeyboardUp()
-{
-	if (KbTouched == nullptr) return;
-	PostKey(KbTouched, false);
-	KbTouched = nullptr;
-	ReleaseModifiers();	// without HOLD a modifier lasts for one key
-}
-
-static bool KeyDown(const Key3DS *k)
-{
-	switch (k->kind)
-	{
-	case K_Shift: return KbShift;
-	case K_Ctrl: return KbCtrl;
-	case K_Alt: return KbAlt;
-	case K_Hold: return KbHold;
-	default: break;
-	}
-	if (k == KbTouched) return true;
-	for (auto h : KbHeld) if (h == k) return true;
-	return false;
+	ev.subtype = EV_GUI_KeyUp;
+	D_PostEvent(&ev);
 }
 
 static void DrawKeyboard()
 {
-	ClearRect(twod, 0, 0, 320, 240, -1, 0x000000);
-	for (int row = 0; row < NumKeyRows; row++)
+	if (VKeys.Size() == 0) SetUpKeys();
+	FillRect(0, 0, 320, 240, UI_Black);
+	DrawText5x7(10, 14, "KEYBOARD", 2, UI_Gray);
+	for (unsigned i = 0; i < VKeys.Size(); i++)
 	{
-		for (int i = 0; i < KeyRows[row].count; i++)
-		{
-			const Key3DS *k = &KeyRows[row].keys[i];
-			Rect3DS r = KeyRect(row, i);
-			r.x1 += 1; r.y1 += 1; r.x2 -= 1; r.y2 -= 1;
-			const uint32_t fill = KeyDown(k) ? (k->kind == K_Hold ? 0x8a6a10 : 0x707070) : 0x262626;
-			Box(r, 0x5a5a5a, fill);
-			const char *label = k->label;
-			char buf[2] = {};
-			if (KbShift && k->shch != 0 && k->ch != ' ')
-			{
-				buf[0] = k->shch;
-				label = buf;
-			}
-			Label(r, label);
-		}
+		const VKey3DS &k = VKeys[i];
+		const Rect3DS r = VKeyRect(k);
+		const int w = r.x2 - r.x1;
+		const int len = (int)strlen(k.label);
+		const int scale = len == 1 ? 2 : 1;
+		const bool lit = (int)i == PressedKey;
+		FillRect(r.x1, r.y1, w, KEY_H, lit ? UI_White : UI_Gray);
+		FillRect(r.x1 + 1, r.y1 + 1, w - 2, KEY_H - 2, lit ? UI_Gray : UI_Dark);
+		DrawText5x7(r.x1 + (w - len * 6 * scale + scale) / 2, r.y1 + (KEY_H - 7 * scale) / 2, k.label, scale, UI_White);
 	}
 }
 
-// The game asks for text (save name, player name...): the keyboard opens by itself.
+static void UpdateKeyboard(int x, int y, bool touching, bool pressed)
+{
+	if (VKeys.Size() == 0) SetUpKeys();
+	if (!touching)
+	{
+		PressedKey = -1;
+		return;
+	}
+	if (!pressed) return;
+	PressedKey = -1;
+	for (unsigned i = 0; i < VKeys.Size(); i++)
+	{
+		if (!VKeyRect(VKeys[i]).Has(x, y)) continue;
+		PressedKey = i;
+		if (VKeys[i].dik == 0) KbOpen = KbAuto = false;
+		else PostKey(VKeys[i]);
+		break;
+	}
+}
+
+// The game asks for text (save name, player name...): the keyboard opens by itself, and closes
+// when it is done.
 static void CheckTextEntry()
 {
 	static PClass *textEnter = PClass::FindClass("TextEnterMenu");
+	static bool wasAsking;
 	const bool asking = textEnter != nullptr && CurrentMenu != nullptr && CurrentMenu->IsKindOf(textEnter);
-	if (asking && !KbOpen) OpenKeyboard(true);
-	else if (!asking && KbOpen && KbAuto) CloseKeyboard();
+	if (asking == wasAsking) return;	// only on changes: CLOSE still closes it meanwhile
+	wasAsking = asking;
+	if (asking && !KbOpen) KbOpen = KbAuto = true;
+	else if (!asking && KbOpen && KbAuto) KbOpen = KbAuto = false;
 }
 
 //==========================================================================
 //
 // Weapon buttons: one per slot (a slot with several weapons changes between them when touched
-// again, like its number key) or one per weapon. The ones you have in white, the others dark
-// gray, the one in your hands on gray.
+// again, like its number key) or one per weapon. The ones you have in white, the others dark,
+// the one in your hands on gray (as in DSDA-Doom).
 //
 //==========================================================================
 
@@ -444,28 +352,29 @@ static void DrawWeapons()
 {
 	for (auto &b : WeapButtons)
 	{
-		Box(b.r, 0x505050, b.current ? 0x606060 : 0x141414);
-		if (b.type == nullptr)
+		// A gray frame with 2 pixels of space around it, as in DSDA-Doom.
+		const int x = b.r.x1 + 2, y = b.r.y1 + 2, w = b.r.x2 - b.r.x1 - 4, h = b.r.y2 - b.r.y1 - 4;
+		FillRect(x, y, w, h, UI_Gray);
+		FillRect(x + 2, y + 2, w - 4, h - 4, b.current ? UI_Gray : UI_Black);
+
+		FGameTexture *tex = nullptr;
+		if (b.type != nullptr)
 		{
-			char num[4];
-			snprintf(num, sizeof(num), "%d", b.slot);
-			Label(b.r, num, b.owned ? CR_WHITE : CR_DARKGRAY);
+			FTextureID icon = FSetTextureID(GetInventoryIcon(GetDefaultByType(b.type), 0));
+			if (icon.isValid()) tex = TexMan.GetGameTexture(icon);
+			if (tex != nullptr && (tex->GetDisplayWidth() <= 0 || tex->GetDisplayHeight() <= 0)) tex = nullptr;
+		}
+		if (tex == nullptr)
+		{
+			char digit[2] = { char('0' + b.slot), 0 };
+			DrawText5x7(x + (w - 10) / 2, y + (h - 14) / 2, digit, 2,
+				b.current ? UI_Black : b.owned ? UI_White : UI_Dark);
 			continue;
 		}
-		AActor *def = GetDefaultByType(b.type);
-		FTextureID icon = FSetTextureID(GetInventoryIcon(def, 0));
-		FGameTexture *tex = icon.isValid() ? TexMan.GetGameTexture(icon) : nullptr;
-		if (tex == nullptr || tex->GetDisplayWidth() <= 0 || tex->GetDisplayHeight() <= 0)
-		{
-			char num[4];
-			snprintf(num, sizeof(num), "%d", b.slot);
-			Label(b.r, num, b.owned ? CR_WHITE : CR_DARKGRAY);
-			continue;
-		}
-		const double bw = b.r.x2 - b.r.x1 - 4, bh = b.r.y2 - b.r.y1 - 4;
+		const double bw = w - 6, bh = h - 6;
 		const double sc = std::min(bw / tex->GetDisplayWidth(), bh / tex->GetDisplayHeight());
 		const double tw = tex->GetDisplayWidth() * sc, th = tex->GetDisplayHeight() * sc;
-		DrawTexture(twod, tex, (b.r.x1 + b.r.x2 - tw) / 2, (b.r.y1 + b.r.y2 - th) / 2,
+		DrawTexture(twod, tex, x + (w - tw) / 2, y + (h - th) / 2,
 			DTA_DestWidthF, tw, DTA_DestHeightF, th, DTA_LeftOffset, 0, DTA_TopOffset, 0,
 			DTA_ColorOverlay, b.owned ? 0 : 0xc0000000, TAG_DONE);
 	}
@@ -482,28 +391,66 @@ static void PressWeapon(const WeapButton3DS &b)
 
 //==========================================================================
 //
+// The map's buttons, on its left as in DSDA-Doom: the keyboard at the top, zoom "+" above "-"
+// at the bottom.
+//
+//==========================================================================
+
+enum { BUTTON_SIZE = 24 };
+static Rect3DS KbButton, ZoomPlus, ZoomMinus;
+static bool KbButtonShown, ZoomShown, HudDrawn;
+
+static void DrawButtonFrame(const Rect3DS &r)
+{
+	FillRect(r.x1, r.y1, BUTTON_SIZE, BUTTON_SIZE, UI_Gray);
+	FillRect(r.x1 + 2, r.y1 + 2, BUTTON_SIZE - 4, BUTTON_SIZE - 4, UI_Black);
+}
+
+static Rect3DS ButtonAt(int x, int y)
+{
+	Rect3DS r;
+	r.x1 = x; r.y1 = y; r.x2 = x + BUTTON_SIZE; r.y2 = y + BUTTON_SIZE;
+	return r;
+}
+
+// A small keyboard: three rows of keys and the space bar.
+static void DrawKeyboardButton(int x, int y)
+{
+	KbButton = ButtonAt(x, y);
+	DrawButtonFrame(KbButton);
+	for (int row = 0; row < 3; row++)
+		for (int key = 0; key < 4 - (row == 2); key++)
+			FillRect(x + 5 + row + key * 4, y + 5 + row * 4, 2, 2, UI_White);
+	FillRect(x + 8, y + 17, 8, 2, UI_White);
+	KbButtonShown = true;
+}
+
+static void DrawZoomButtons(int x, int bottom)
+{
+	const int center = BUTTON_SIZE / 2;
+	ZoomMinus = ButtonAt(x, bottom - BUTTON_SIZE - 4);
+	ZoomPlus = ButtonAt(x, ZoomMinus.y1 - BUTTON_SIZE - 4);
+	DrawButtonFrame(ZoomPlus);
+	FillRect(x + 5, ZoomPlus.y1 + center - 1, BUTTON_SIZE - 10, 2, UI_White);
+	FillRect(x + center - 1, ZoomPlus.y1 + 5, 2, BUTTON_SIZE - 10, UI_White);
+	DrawButtonFrame(ZoomMinus);
+	FillRect(x + 5, ZoomMinus.y1 + center - 1, BUTTON_SIZE - 10, 2, UI_White);
+	ZoomShown = true;
+}
+
+static bool NearButton(const Rect3DS &r, int x, int y)
+{
+	return x >= r.x1 - 4 && x < r.x2 + 4 && y >= r.y1 - 2 && y < r.y2 + 2;
+}
+
+//==========================================================================
+//
 // The screen
 //
 //==========================================================================
 
-static Rect3DS ZoomMinus, ZoomPlus, KbTab;
-static bool ZoomShown, TabShown, HudDrawn;
-
-static void DrawZoomButtons(int right, int bottom)
-{
-	ZoomMinus = { right - 56, bottom - 28, right - 32, bottom - 4 };
-	ZoomPlus = { right - 28, bottom - 28, right - 4, bottom - 4 };
-	for (const Rect3DS *r : { &ZoomMinus, &ZoomPlus })
-	{
-		Box(*r, 0x707070, 0x202020);
-		ClearRect(twod, r->x1 + 6, r->y1 + 11, r->x2 - 6, r->y1 + 13, -1, 0xffffff);
-	}
-	ClearRect(twod, ZoomPlus.x1 + 11, ZoomPlus.y1 + 6, ZoomPlus.x1 + 13, ZoomPlus.y2 - 6, -1, 0xffffff);
-	ZoomShown = true;
-}
-
-// Is anything on the bottom screen? Then a touch does not turn it off (i_input.cpp).
 // Called every tic, also while the bottom screen is off: it opens the keyboard for text entry.
+// Is anything on the bottom screen? Then a touch does not turn it off (i_input.cpp).
 bool AM_BottomContent3DS()
 {
 	CheckTextEntry();
@@ -513,7 +460,7 @@ bool AM_BottomContent3DS()
 // C3DFrameBuffer::DrawBottom3DS, with twod pointing at the bottom screen's 320x240 drawer.
 void AM_DrawBottom3DS()
 {
-	ZoomShown = TabShown = HudDrawn = false;
+	KbButtonShown = ZoomShown = HudDrawn = false;
 	WeapButtons.Clear();
 	CheckTextEntry();
 	if (KbOpen)
@@ -522,57 +469,62 @@ void AM_DrawBottom3DS()
 		return;
 	}
 
+	FillRect(0, 0, 320, 240, UI_Black);
+
 	int left = 0, top = 0, right = 320, bottom = 240;
+	int hudH = 0, hudY = 0;
 	if (gamestate == GS_LEVEL)
 	{
-		// Weapon buttons: a row at the very bottom, or a column beside the map.
-		const bool weapons = n3ds_weapons && players[consoleplayer].mo != nullptr;
-		if (weapons) GatherWeapons();
+		// Weapon buttons: a row at the very bottom (24 high, as in DSDA-Doom) or a column.
+		if (n3ds_weapons && players[consoleplayer].mo != nullptr) GatherWeapons();
 		const bool column = n3ds_weappos == 1 || n3ds_weappos == 2;
 		if (WeapButtons.Size() > 0 && !column)
 		{
-			LayoutWeapons(0, bottom - 26, 320, 26, false);
-			bottom -= 26;
+			LayoutWeapons(0, bottom - 24, 320, 24, false);
+			bottom -= 24;
 		}
 
-		// Status bar above or below the map. It draws itself at the bottom of the screen and
-		// its vertices are moved to its place; viewactive is cleared meanwhile, the crosshair
-		// belongs on top.
+		// The status bar's place, above or below the map; it is drawn last.
 		if (N3DS_HudOnBottom())
 		{
 			StatusBar->SetScale();
-			const int hudH = clamp(twod->GetHeight() - StatusBar->GetTopOfStatusbar(), 0, 120);
-			const int hudY = n3ds_hudpos == 0 ? top : bottom - hudH;
+			hudH = clamp(twod->GetHeight() - StatusBar->GetTopOfStatusbar(), 0, 120);
+			hudY = n3ds_hudpos == 0 ? top : bottom - hudH;
 			if (n3ds_hudpos == 0) top += hudH;
 			else bottom -= hudH;
-
-			const unsigned first = twod->mVertices.Size();
-			const bool va = viewactive;
-			viewactive = false;
-			StatusBar->CallDraw(HUD_StatusBar, r_viewpoint.TicFrac);
-			viewactive = va;
-			const float dy = float(hudY - (twod->GetHeight() - hudH));
-			if (dy != 0)
-				for (unsigned i = first; i < twod->mVertices.Size(); i++) twod->mVertices[i].y += dy;
-			HudDrawn = true;
 		}
 
 		if (WeapButtons.Size() > 0 && column)
 		{
-			if (n3ds_weappos == 1) { LayoutWeapons(0, top, 34, bottom - top, true); left += 34; }
-			else { LayoutWeapons(286, top, 34, bottom - top, true); right -= 34; }
+			if (n3ds_weappos == 1) { LayoutWeapons(0, top, 36, bottom - top, true); left += 36; }
+			else { LayoutWeapons(284, top, 36, bottom - top, true); right -= 36; }
 		}
 		DrawWeapons();
 
 		if (AM_DrawBottomMap3DS(left, top, right - left, bottom - top))
-			DrawZoomButtons(right, bottom);
+			DrawZoomButtons(left + 4, bottom);
+	}
+	DrawKeyboardButton(left + 4, top + 4);
+
+	if (hudH > 0)
+	{
+		// The status bar draws itself at the bottom of the screen; its vertices move to its
+		// place. viewactive is cleared meanwhile: the crosshair belongs on top.
+		const unsigned first = twod->mVertices.Size();
+		const bool va = viewactive;
+		viewactive = false;
+		StatusBar->CallDraw(HUD_StatusBar, r_viewpoint.TicFrac);
+		viewactive = va;
+		const float dy = float(hudY - (twod->GetHeight() - hudH));
+		if (dy != 0)
+			for (unsigned i = first; i < twod->mVertices.Size(); i++) twod->mVertices[i].y += dy;
+		HudDrawn = true;
 	}
 
-	// The keyboard's tab, in the top left corner of what is left for the map.
-	KbTab = { left, top, left + 34, top + 18 };
-	Box(KbTab, 0x707070, 0x202020);
-	Label(KbTab, "ABC");
-	TabShown = true;
+	// Test 100: no clipping rectangles here. The 2D renderer turns them into screen coordinates
+	// with the top screen's size (ScreenToWindowX/Y); in the 800px mode the status bar's
+	// background (STBAR, which touches the screen's edge) was clipped away entirely.
+	for (auto &cmd : twod->mData) cmd.mFlags &= ~F2DDrawer::DTF_Scissor;
 }
 
 // After the bottom screen, with twod back on the top one: the status bar's size for the top.
@@ -587,9 +539,14 @@ bool AM_Touch3DS(bool down, bool held, int x, int y)
 	static int zoomDir;
 	static bool mine;
 	static uint64_t next;
+	if (KbOpen)
+	{
+		UpdateKeyboard(x, y, held, down);
+		mine = held;
+		return true;
+	}
 	if (!held)
 	{
-		if (KbOpen) KeyboardUp();
 		zoomDir = 0;
 		const bool was = mine;
 		mine = false;
@@ -599,19 +556,15 @@ bool AM_Touch3DS(bool down, bool held, int x, int y)
 	{
 		mine = false;
 		zoomDir = 0;
-		if (KbOpen)
+		if (KbButtonShown && NearButton(KbButton, x, y))
 		{
-			KeyboardDown(x, y);
+			KbOpen = true;
+			KbAuto = false;
 			mine = true;
 		}
-		else if (TabShown && KbTab.Has(x, y))
+		else if (ZoomShown && (NearButton(ZoomPlus, x, y) || NearButton(ZoomMinus, x, y)))
 		{
-			OpenKeyboard(false);
-			mine = true;
-		}
-		else if (ZoomShown && (ZoomMinus.Has(x, y) || ZoomPlus.Has(x, y)))
-		{
-			zoomDir = ZoomPlus.Has(x, y) ? 1 : -1;
+			zoomDir = NearButton(ZoomPlus, x, y) ? 1 : -1;
 			next = 0;
 			mine = true;
 		}
@@ -630,13 +583,13 @@ bool AM_Touch3DS(bool down, bool held, int x, int y)
 	}
 	if (zoomDir != 0)
 	{
-		// One touch zooms a quarter; holding it keeps zooming.
+		// A tap zooms by a quarter; holding the button zooms on (as in DSDA-Doom).
 		const uint64_t now = I_msTime();
 		if (now >= next)
 		{
-			const float z = n3ds_bottomzoom * (zoomDir > 0 ? 1.25f : 0.8f);
+			const float z = n3ds_bottomzoom * (next == 0 ? (zoomDir > 0 ? 1.25f : 0.8f) : (zoomDir > 0 ? 1.04f : 1 / 1.04f));
 			n3ds_bottomzoom = clamp(z, 0.03f, 1.6f);
-			next = now + (next == 0 ? 400 : 150);
+			next = now + (next == 0 ? 300 : 30);
 		}
 	}
 	return mine;
